@@ -2,7 +2,17 @@
 
 A community node for self-hosted n8n. Start with **Describe** to inspect parameters and current prices without credentials. Use one input item, for example capability `douyin.trends.list`. Describe returns price and parameter metadata. Fetch Page returns the REST response.
 
-To build from source, install development dependencies with npm and run `npm test`. To install from a GitHub release, install the downloaded tgz with npm in the n8n custom nodes directory and restart n8n. This package has not been verified by n8n.
+## Install on self-hosted n8n
+
+As an administrator, open **Settings → Community nodes → Install**, enter [`n8n-nodes-onefeedapi`](https://www.npmjs.com/package/n8n-nodes-onefeedapi), review the community package notice and select **Install**. Your instance must allow community packages. This node has not been verified by n8n.
+
+## Test without a key
+
+Connect Manual Trigger to OneFeedAPI. Select **Describe**, enter `douyin.trends.list` and run the node. Check the returned price before configuring a paid lookup.
+
+To test from source, run `npm ci --legacy-peer-deps --ignore-scripts`, `npm run lint` and `npm test`.
+
+## Fetch one page
 
 For **Fetch Page**, configure a dedicated restricted API key using the OneFeedAPI credential. Supply public JSON parameters, a positive maximum USD cost and a unique request ID (16–64 letters, digits or hyphens). Review the query before enabling approval. Disable retries, never expose the credential to workflow inputs and never connect untrusted triggers to an approved workflow. Every execution can incur charges even for empty results or some failures. Review the usage ledger before retrying.
 
