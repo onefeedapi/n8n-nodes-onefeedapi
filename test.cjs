@@ -103,3 +103,21 @@ test("timeout without retry", async () => {
   );
   assert.equal(n, 1);
 });
+test("importable example uses only a manual trigger and public catalog", async () => {
+  const flow = require("./examples/preview.json");
+  const [trigger, lookup] = flow.nodes;
+  assert.equal(flow.active, false);
+  assert.equal(flow.nodes.length, 2);
+  assert.equal(trigger.type, "n8n-nodes-base.manualTrigger");
+  assert.equal(flow.connections[trigger.name].main[0][0].node, lookup.name);
+  assert.equal(lookup.type, require("./package.json").name + "." + new OneFeedApi().description.name);
+  assert.equal(lookup.credentials, undefined);
+  assert.equal(lookup.parameters.operation, "describe");
+  const output = await run(lookup.parameters, {
+    httpRequest: async ({ url }) => {
+      assert.equal(url, "https://onefeedapi.com/v1/catalog");
+      return { data: { capabilities: [{ id: good.capability, pricing: { price: "0.01" } }] } };
+    },
+  });
+  assert.equal(output[0][0].json.id, good.capability);
+});

@@ -1,0 +1,47 @@
+{
+  "name": "OneFeedAPI - Check Douyin trends pricing",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Manual Trigger",
+      "id": "cd6c5d29-c21f-480a-84c3-ed2a5bdbf708",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "name": "Check Douyin trends pricing",
+      "id": "43055c0a-768c-4b8c-9f10-0c4e705d0984",
+      "position": [
+        240,
+        0
+      ],
+      "type": "n8n-nodes-onefeedapi.oneFeedApi",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "describe",
+        "capability": "douyin.trends.list"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Douyin trends pricing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

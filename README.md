@@ -8,7 +8,11 @@ As an administrator, open **Settings → Community nodes → Install**, enter [`
 
 ## Test without a key
 
-Connect Manual Trigger to OneFeedAPI. Select **Describe**, enter `douyin.trends.list` and run the node. Check the returned price before configuring a paid lookup.
+[Download the starter workflow](https://raw.githubusercontent.com/onefeedapi/n8n-nodes-onefeedapi/main/examples/preview.json) after installing the node. Choose **Import from File** in the workflow menu, select the JSON file and click **Execute workflow**. Inspect the OneFeedAPI output for `price`, `maxCharge` and `parameters`. This workflow runs manually and only reads the public catalog. It does not retrieve actual trending posts.
+
+[下载免密示例](examples/preview.json)后，在自托管 n8n 导入文件并执行。点击 OneFeedAPI 节点即可查看抖音热榜的价格、单次费用上限和请求参数。此示例不会发起付费查询。
+
+To build it yourself, connect Manual Trigger to OneFeedAPI. Select **Describe**, enter `douyin.trends.list` and run the node. Check the returned price before configuring a paid lookup.
 
 To test from source, run `npm ci --legacy-peer-deps --ignore-scripts`, `npm run lint` and `npm test`.
 
