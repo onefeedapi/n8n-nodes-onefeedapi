@@ -1,10 +1,46 @@
 {
-  "name":"n8n-nodes-onefeedapi","version":"0.1.0","license":"UNLICENSED",
-  "description":"Inspect social data prices and retrieve one approved public page in n8n",
-  "author":{"name":"OneFeedAPI","email":"support@onefeedapi.com"},
-  "repository":{"type":"git","url":"git+https://github.com/onefeedapi/n8n-nodes-onefeedapi.git"},
-  "homepage":"https://onefeedapi.com/","keywords":["n8n-community-node-package","onefeedapi","social-media"],
-  "files":["dist"],"scripts":{"build":"tsc && cp nodes/OneFeedApi/onefeed.svg dist/nodes/OneFeedApi/","test":"npm run build && node --test test.cjs"},
-  "peerDependencies":{"n8n-workflow":"*"},"devDependencies":{"n8n-workflow":"3.5.3","typescript":"^5.9.0","@types/node":"^22.0.0"},
-  "n8n":{"n8nNodesApiVersion":1,"credentials":["dist/credentials/OneFeedApi.credentials.js"],"nodes":["dist/nodes/OneFeedApi/OneFeedApi.node.js"]}
+  "name": "n8n-nodes-onefeedapi",
+  "version": "0.1.1",
+  "license": "MIT",
+  "description": "Inspect social data prices and retrieve one approved public page in n8n",
+  "author": {
+    "name": "OneFeedAPI",
+    "email": "support@onefeedapi.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onefeedapi/n8n-nodes-onefeedapi.git"
+  },
+  "homepage": "https://onefeedapi.com/",
+  "keywords": [
+    "n8n-community-node-package",
+    "onefeedapi",
+    "social-media"
+  ],
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && cp nodes/OneFeedApi/onefeed.svg dist/nodes/OneFeedApi/",
+    "test": "npm run build && node --test test.cjs",
+    "lint": "n8n-node lint"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "n8n-workflow": "3.5.3",
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0",
+    "@n8n/node-cli": "1.5.6"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/OneFeedApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/OneFeedApi/OneFeedApi.node.js"
+    ]
+  }
 }

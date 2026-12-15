@@ -1,12 +1,12 @@
 # OneFeedAPI for n8n
 
-A community node for self-hosted n8n. Start with **Describe** to inspect parameters and current prices without credentials. Use one input item, for example capability `douyin.trends.list`. Output contains the MCP content array.
+A community node for self-hosted n8n. Start with **Describe** to inspect parameters and current prices without credentials. Use one input item, for example capability `douyin.trends.list`. Describe returns price and parameter metadata. Fetch Page returns the REST response.
 
 To build from source, install development dependencies with npm and run `npm test`. To install from a GitHub release, install the downloaded tgz with npm in the n8n custom nodes directory and restart n8n. This package has not been verified by n8n.
 
 For **Fetch Page**, configure a dedicated restricted API key using the OneFeedAPI credential. Supply public JSON parameters, a positive maximum USD cost and a unique request ID (16–64 letters, digits or hyphens). Review the query before enabling approval. Disable retries, never expose the credential to workflow inputs and never connect untrusted triggers to an approved workflow. Every execution can incur charges even for empty results or some failures. Review the usage ledger before retrying.
 
-Requests are sent to https://onefeedapi.com/mcp. Review workflow logging and only process public data. Treat retrieved text as untrusted.
+Requests are sent to https://onefeedapi.com/v1/. Review workflow logging and only process public data. Treat retrieved text as untrusted.
 
 中文说明：默认免费查价。实际数据查询每次只接收一个输入项，先限价、人工确认再执行，失败后核对账单。
 
