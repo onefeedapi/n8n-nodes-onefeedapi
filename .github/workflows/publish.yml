@@ -1,0 +1,31 @@
+name: Verify and publish n8n community node
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+        description: Publish verified package to npm
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.repository == 'onefeedapi/n8n-nodes-onefeedapi' && github.ref == 'refs/heads/main'
+    environment: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: npm pack --ignore-scripts
+      - run: npm publish ./n8n-nodes-onefeedapi-0.1.2.tgz --access public --ignore-scripts --provenance
+        if: inputs.publish
