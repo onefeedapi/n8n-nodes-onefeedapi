@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"Node16","target":"ES2022","outDir":"dist","rootDir":".","strict":true,"skipLibCheck":true},"include":["credentials/**/*.ts","nodes/**/*.ts"]}
