@@ -46,6 +46,7 @@ test("single authorized call", async () => {
       assert.equal(o.url, "https://onefeedapi.com/v1/douyin/trends/list");
       assert.equal(o.disableFollowRedirect, true);
       assert.deepEqual(o.headers, {
+        "X-Source": "npm-n8n",
         "X-Max-Price": good.limit,
         "Idempotency-Key": good.requestId,
       });

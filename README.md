@@ -33,3 +33,5 @@ Requests are sent to https://onefeedapi.com/v1/. Review workflow logging and onl
 中文说明：默认免费查价。实际数据查询每次只接收一个输入项，先限价、人工确认再执行，失败后核对账单。
 
 [Documentation](https://onefeedapi.com/docs/) · support@onefeedapi.com
+
+Requests include the fixed X-Source label npm-n8n for aggregate client statistics. No device identifier is generated. [Console](https://onefeedapi.com/console/?utm_source=github&utm_medium=package&utm_campaign=npm-n8n)

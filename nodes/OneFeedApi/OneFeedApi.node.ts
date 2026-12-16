@@ -147,6 +147,7 @@ export class OneFeedApi implements INodeType {
       const catalog = await this.helpers.httpRequest({
         ...options,
         url: "https://onefeedapi.com/v1/catalog",
+        headers: { "X-Source": "npm-n8n" },
       });
       const item = catalog?.data?.capabilities?.find(
         (v: IDataObject) => v.id === capability,
@@ -170,6 +171,7 @@ export class OneFeedApi implements INodeType {
             url: "https://onefeedapi.com/v1/" + capability.replace(/\./g, "/"),
             qs: args.params as IDataObject,
             headers: {
+              "X-Source": "npm-n8n",
               "X-Max-Price": String(args.max_price),
               "Idempotency-Key": String(args.idempotency_key),
             },
