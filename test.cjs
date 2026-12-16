@@ -121,3 +121,18 @@ test("importable example uses only a manual trigger and public catalog", async (
   });
   assert.equal(output[0][0].json.id, good.capability);
 });
+
+test("agent pricing workflow keeps a fixed uncredentialed Describe operation", async () => {
+  const w = require("./examples/agent-pricing.json");
+  const [trigger, node] = w.nodes;
+  assert.equal(w.nodes.length, 2);
+  assert.equal(trigger.type, "n8n-nodes-base.executeWorkflowTrigger");
+  assert.equal(w.connections[trigger.name].main[0][0].node, node.name);
+  assert.equal(node.credentials, undefined);
+  assert.deepEqual(node.parameters, {operation: "describe", capability: "douyin.trends.list"});
+  const result = await run(node.parameters, {httpRequest: async ({url}) => {
+    assert.equal(url, "https://onefeedapi.com/v1/catalog");
+    return {data: {capabilities: [{id: "douyin.trends.list", pricing: {price: "0.01", max_charge: "0.02"}}]}};
+  }}, [{json: {operation:"fetchPage", approved:true}}]);
+  assert.equal(result[0][0].json.maxCharge, "0.02");
+});

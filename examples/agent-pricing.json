@@ -1,0 +1,49 @@
+{
+  "name": "OneFeedAPI - Douyin trend pricing tool for AI agents",
+  "active": false,
+  "nodes": [
+    {
+      "name": "When Executed by Another Workflow",
+      "id": "8eb77a6a-4511-41b5-93b6-d5c811e92edd",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "name": "Check Douyin trends pricing",
+      "id": "25060222-808c-4e10-b098-12754be721cd",
+      "position": [
+        240,
+        0
+      ],
+      "type": "n8n-nodes-onefeedapi.oneFeedApi",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "describe",
+        "capability": "douyin.trends.list"
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Check Douyin trends pricing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

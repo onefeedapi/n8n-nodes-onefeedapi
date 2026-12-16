@@ -16,6 +16,14 @@ To build it yourself, connect Manual Trigger to OneFeedAPI. Select **Describe**,
 
 To test from source, run `npm ci --legacy-peer-deps --ignore-scripts`, `npm run lint` and `npm test`.
 
+## Check costs from an AI Agent
+
+1. Import [the pricing sub-workflow](examples/agent-pricing.json) into the same self-hosted instance, inspect it and save it. It has a fixed Describe operation for `douyin.trends.list`. Incoming text cannot change the endpoint or trigger a live lookup.
+2. In a separate workflow, connect a chat trigger and a configured chat model to an AI Agent. Add the built-in [Call n8n Workflow Tool](https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolworkflow/) as a tool. Select the saved workflow from the database. Describe it as “Look up the current USD price and input parameters for Douyin trends.”
+3. Ask “What is the maximum price for one Douyin trends request?” Inspect the tool execution and compare the answer with `maxCharge`. If unavailable, report that the price is unknown. The model provider may charge for chat.
+
+中文示例「请用工具查抖音热榜的单次最高费用和参数，不查询榜单内容。」该子流程只查公开目录，不需要 OneFeedAPI 密钥。不要将付费操作交给模型自动批准。
+
 ## Fetch one page
 
 For **Fetch Page**, configure a dedicated restricted API key using the OneFeedAPI credential. Supply public JSON parameters, a positive maximum USD cost and a unique request ID (16–64 letters, digits or hyphens). Review the query before enabling approval. Disable retries, never expose the credential to workflow inputs and never connect untrusted triggers to an approved workflow. Every execution can incur charges even for empty results or some failures. Review the usage ledger before retrying.
