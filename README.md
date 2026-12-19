@@ -35,3 +35,9 @@ Requests are sent to https://onefeedapi.com/v1/. Review workflow logging and onl
 [Documentation](https://onefeedapi.com/docs/) · support@onefeedapi.com
 
 Requests include the fixed X-Source label npm-n8n for aggregate client statistics. No device identifier is generated. [Console](https://onefeedapi.com/console/?utm_source=github&utm_medium=package&utm_campaign=npm-n8n)
+
+**[在 n8n 里控制调用次数](https://onefeedapi.com/zh/workflows/n8n-douyin-comments-automation/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=field_note)**
+
+先用一个输入项跑 Describe。接入多行表格前检查重复的视频编号，避免同一行内容触发多次付费查询。
+
+Deduplicate video IDs upstream of Fetch Page and test the workflow with one item.
