@@ -1,4 +1,16 @@
-# OneFeedAPI for n8n
+# 自托管 n8n 抖音热榜工作流 · Douyin trend workflows for self-hosted n8n
+
+[中文教程](README.zh-CN.md) · [English guide](README.en.md)
+
+[免费注册并领取试用额度](https://onefeedapi.com/console/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=readme_zh) · [查看定价](https://onefeedapi.com/zh/pricing/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=readme_zh) · [Sign up for trial credit](https://onefeedapi.com/en/console/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=readme_en) · [Pricing](https://onefeedapi.com/pricing/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=readme_en)
+
+把手动触发器接到 Describe 节点，先核对抖音热榜的单次费用上限。定时抓榜时把查询放在分支之前，复用同一份结果，避免每个通知渠道各查一遍。
+
+Connect Manual Trigger to Describe to check the per-call ceiling. In a scheduled digest, fetch the ranking once before branching to multiple destinations. This keeps delivery retries separate from data collection.
+
+| 中文接口文档 | API reference |
+|---|---|
+| [抖音热榜](https://onefeedapi.com/zh/apis/douyin/trends/list/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=reference_zh) | [Douyin hot search board](https://onefeedapi.com/apis/douyin/trends/list/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi&utm_content=reference_en) |
 
 A community node for self-hosted n8n. Start with **Describe** to inspect parameters and current prices without credentials. Use one input item, for example capability `douyin.trends.list`. Describe returns price and parameter metadata. Fetch Page returns the REST response.
 
