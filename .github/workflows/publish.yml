@@ -27,5 +27,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm pack --ignore-scripts
-      - run: npm publish ./n8n-nodes-onefeedapi-0.1.2.tgz --access public --ignore-scripts --provenance
+      - run: npm publish ./n8n-nodes-onefeedapi-0.1.4.tgz --access public --ignore-scripts --provenance
         if: inputs.publish
