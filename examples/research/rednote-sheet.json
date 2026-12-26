@@ -1,0 +1,346 @@
+{
+  "name": "Export RedNote keyword matches to Google Sheets",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start with a sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "8bfc36a9-b4f5-47c4-88f1-d36be8ff5cf8",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs and approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "aa68a9a1-a7f0-49e0-b54b-0b15e9b173e0",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const live = false;\nconst field = 'query';\nconst value = \"露营\";\nif(live && (!value.trim() || value.startsWith('YOUR_') || ![\"query\"].includes(field)))throw Error('Set the public input first');\n\nreturn [{json:{live,field,value}}];"
+      }
+    },
+    {
+      "name": "Live approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "f5e1e1f0-53c8-4a5e-bd5b-f8fb8ad49dbe",
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7e6ede7f-e46b-4ab4-ab37-ed79c2d67d6f",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Offline fixture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "90fd42cf-fb48-4300-9184-004c73fd9180",
+      "position": [
+        740,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{\"json\":{\"platform\":\"xiaohongshu\",\"data\":{\"items\":[{\"id\":\"01\",\"title\":\"露营清单\",\"text\":\"很轻，但拉链容易卡\",\"summary\":\"三款轻量帐篷\",\"url\":\"https://example.org/a\",\"metrics\":{\"views\":2000,\"likes\":80,\"favorites\":32,\"comments\":30}},{\"id\":\"02\",\"title\":\"营地路线\",\"text\":\"路线很清楚\",\"url\":\"https://example.org/b\",\"metrics\":{\"likes\":0}},{\"id\":\"01\",\"title\":\"duplicate\"}]}}}];"
+      }
+    },
+    {
+      "name": "Fetch xiaohongshu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "7c5a2be5-d770-4fd7-a360-ac0feb72ff8b",
+      "position": [
+        720,
+        -210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://onefeedapi.com/v1/xiaohongshu/notes/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $json.field }}",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Max-Price",
+              "value": "0.02"
+            },
+            {
+              "name": "X-Source",
+              "value": "npm-n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=onefeed-rednote-sheet-0-{{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 150000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Label xiaohongshu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "00f6a4ef-a17a-4d0e-ac63-41eca2dc5419",
+      "position": [
+        990,
+        -210
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nif(r.code!=='ok'||!r.data)throw Error('Check request history before retrying');\nreturn [{json:{platform:'xiaohongshu',data:r.data}}];"
+      }
+    },
+    {
+      "name": "Prepare report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "0242f54e-8cb2-4c50-aafc-a7f0ec453009",
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set(),rows=[];\n function safe(x){const s=String(x??'');return /^\\s*[=+@-]|^0\\d|^\\d{15}/.test(s)?\"'\"+s:s;}\n function pack(data){return data.length?[{json:{evidence:data}}]:[]}\n function ratio(a,b,k){return Number.isFinite(a)&&Number.isFinite(b)&&b>0?Math.round(k*a/b*100)/100:null}\n for(const {json} of $input.all()){\n const list=json.data.items??[json.data.item];\n for(const item of list){\n if(!item)throw Error('Unexpected row');\n const k=json.platform+':'+item.id;\n if(item.id!=null&&seen.has(k))continue;\n seen.add(k);rows.push({...item,platform:json.platform});\n }}\n return rows.map(r=>({json:{id:safe(r.id),title:safe(r.title),url:safe(r.url),likes:r.metrics?.likes??null,saves:r.metrics?.favorites??null}}));"
+      }
+    },
+    {
+      "name": "Approved delivery only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "f9f3e55e-a484-432d-a33b-830489100741",
+      "position": [
+        1700,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ff90cb02-ab75-4a99-b8b0-62eb6f61251f",
+              "leftValue": "={{ $('Inputs and approval').first().json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Optional Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "id": "f9e3539f-139f-486f-99cc-99fe241b5222",
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "disabled": true
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "f6df53e7-4553-4904-b498-eebef96a75da",
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 320,
+        "content": "# Export RedNote keyword matches to Google Sheets\nGive your sheet the headers id, title, url, likes and saves. Match on id to update repeated notes. Format the ID column as plain text.\n\nRun the sample first. Configure Header Auth (Authorization: Bearer YOUR_KEY) in Fetch nodes. Review X-Max-Price before changing live to true. Disabled external steps require separate credentials and permission. Keep AI keys separate. [Pricing](https://onefeedapi.com/apis/xiaohongshu/notes/search/)"
+      }
+    }
+  ],
+  "connections": {
+    "Start with a sample": {
+      "main": [
+        [
+          {
+            "node": "Inputs and approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Inputs and approval": {
+      "main": [
+        [
+          {
+            "node": "Live approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Live approved": {
+      "main": [
+        [
+          {
+            "node": "Fetch xiaohongshu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch xiaohongshu": {
+      "main": [
+        [
+          {
+            "node": "Label xiaohongshu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Label xiaohongshu": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Offline fixture": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Prepare report": {
+      "main": [
+        [
+          {
+            "node": "Approved delivery only",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Approved delivery only": {
+      "main": [
+        [
+          {
+            "node": "Optional Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

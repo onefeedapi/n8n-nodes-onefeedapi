@@ -1,5 +1,7 @@
 # Douyin trend workflows for self-hosted n8n
 
+[Eight importable n8n templates for RedNote, Douyin and WeChat](examples/research/README.md) · [Offline tests](research.test.cjs)
+
 [简体中文](README.zh-CN.md) · [OneFeedAPI](README.md)
 
 Connect Manual Trigger to Describe to check the per-call ceiling. In a scheduled digest, fetch the ranking once before branching to multiple destinations. This keeps delivery retries separate from data collection.

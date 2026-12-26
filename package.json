@@ -22,7 +22,7 @@
   ],
   "scripts": {
     "build": "tsc && cp nodes/OneFeedApi/onefeed.svg dist/nodes/OneFeedApi/",
-    "test": "npm run build && node --test test.cjs",
+    "test": "npm run build && node --test test.cjs research.test.cjs",
     "lint": "n8n-node lint"
   },
   "peerDependencies": {

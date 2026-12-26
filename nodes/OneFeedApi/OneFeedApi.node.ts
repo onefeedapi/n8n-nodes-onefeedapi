@@ -80,7 +80,7 @@ export class OneFeedApi implements INodeType {
         noDataExpression: true,
         displayOptions: paid,
         description:
-          "Whether to accept charges for this single page, including possible empty results and errors",
+          "Whether to accept charges for this single page, including successful empty pages. Failed requests are free",
       },
     ],
     usableAsTool: true,

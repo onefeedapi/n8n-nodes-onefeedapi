@@ -1,0 +1,255 @@
+{
+  "name": "Compare RedNote saves per 100 likes",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start with a sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "f6b8fc2e-34d8-434e-aa76-d418aeb2be19",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs and approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "c885dcab-6f8e-4723-b498-ca0bc79418e3",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const live = false;\nconst field = 'id';\nconst value = \"YOUR_CREATOR_ID\";\nif(live && (!value.trim() || value.startsWith('YOUR_') || ![\"id\"].includes(field)))throw Error('Set the public input first');\n\nreturn [{json:{live,field,value}}];"
+      }
+    },
+    {
+      "name": "Live approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "43eeac22-4fca-4ef2-99c7-a3f39fe92ef2",
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "85183e04-4186-4691-8f33-643f21d34554",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Offline fixture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "18520833-4a22-4978-a8a4-5a702f91c217",
+      "position": [
+        740,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{\"json\":{\"platform\":\"xiaohongshu\",\"data\":{\"items\":[{\"id\":\"01\",\"title\":\"露营清单\",\"text\":\"很轻，但拉链容易卡\",\"summary\":\"三款轻量帐篷\",\"url\":\"https://example.org/a\",\"metrics\":{\"views\":2000,\"likes\":80,\"favorites\":32,\"comments\":30}},{\"id\":\"02\",\"title\":\"营地路线\",\"text\":\"路线很清楚\",\"url\":\"https://example.org/b\",\"metrics\":{\"likes\":0}},{\"id\":\"01\",\"title\":\"duplicate\"}]}}}];"
+      }
+    },
+    {
+      "name": "Fetch xiaohongshu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "cb45dde6-c4d1-4b12-b9b9-cc880deab167",
+      "position": [
+        720,
+        -210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://onefeedapi.com/v1/xiaohongshu/users/notes/list",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $json.field }}",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Max-Price",
+              "value": "0.02"
+            },
+            {
+              "name": "X-Source",
+              "value": "npm-n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=onefeed-creator-saves-0-{{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 150000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Label xiaohongshu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "f5046c5a-c353-4499-a402-f0f6e19d653e",
+      "position": [
+        990,
+        -210
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nif(r.code!=='ok'||!r.data)throw Error('Check request history before retrying');\nreturn [{json:{platform:'xiaohongshu',data:r.data}}];"
+      }
+    },
+    {
+      "name": "Prepare report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "8caf45fe-77a3-4331-9efa-9b1d1173b182",
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set(),rows=[];\n function safe(x){const s=String(x??'');return /^\\s*[=+@-]|^0\\d|^\\d{15}/.test(s)?\"'\"+s:s;}\n function pack(data){return data.length?[{json:{evidence:data}}]:[]}\n function ratio(a,b,k){return Number.isFinite(a)&&Number.isFinite(b)&&b>0?Math.round(k*a/b*100)/100:null}\n for(const {json} of $input.all()){\n const list=json.data.items??[json.data.item];\n for(const item of list){\n if(!item)throw Error('Unexpected row');\n const k=json.platform+':'+item.id;\n if(item.id!=null&&seen.has(k))continue;\n seen.add(k);rows.push({...item,platform:json.platform});\n }}\n return rows.map(r=>({json:{id:r.id,title:r.title,savesPer100Likes:ratio(r.metrics?.favorites,r.metrics?.likes,100)}}));"
+      }
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "867be5c7-bcb9-4d17-8fb3-a24c90a73c7a",
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 320,
+        "content": "# Compare RedNote saves per 100 likes\nCompare notes from one creator. Undefined ratios stay blank. A ratio above 100 is possible because saves and likes are different actions.\n\nRun the sample first. Configure Header Auth (Authorization: Bearer YOUR_KEY) in Fetch nodes. Review X-Max-Price before changing live to true. Disabled external steps require separate credentials and permission. Keep AI keys separate. [Pricing](https://onefeedapi.com/apis/xiaohongshu/users/notes/list/)"
+      }
+    }
+  ],
+  "connections": {
+    "Start with a sample": {
+      "main": [
+        [
+          {
+            "node": "Inputs and approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Inputs and approval": {
+      "main": [
+        [
+          {
+            "node": "Live approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Live approved": {
+      "main": [
+        [
+          {
+            "node": "Fetch xiaohongshu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch xiaohongshu": {
+      "main": [
+        [
+          {
+            "node": "Label xiaohongshu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Label xiaohongshu": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Offline fixture": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

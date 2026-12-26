@@ -1,0 +1,255 @@
+{
+  "name": "Rank Douyin videos for a keyword",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start with a sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "9353c13b-7a28-4ebe-918a-b8e08949f7e0",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs and approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "18c789c0-17cb-4eb5-8eea-5cd85df0ee02",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const live = false;\nconst field = 'query';\nconst value = \"骑行\";\nif(live && (!value.trim() || value.startsWith('YOUR_') || ![\"query\"].includes(field)))throw Error('Set the public input first');\n\nreturn [{json:{live,field,value}}];"
+      }
+    },
+    {
+      "name": "Live approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "1fb136d8-cd67-4ef1-adb5-2a0cc8729b90",
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "60332477-d8d1-43c3-b042-66e1f97e7ace",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Offline fixture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "c2820da1-e74d-40c5-aa87-752de17ad8ae",
+      "position": [
+        740,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{\"json\":{\"platform\":\"douyin\",\"data\":{\"items\":[{\"id\":\"01\",\"title\":\"露营清单\",\"text\":\"很轻，但拉链容易卡\",\"summary\":\"三款轻量帐篷\",\"url\":\"https://example.org/a\",\"metrics\":{\"views\":2000,\"likes\":80,\"favorites\":32,\"comments\":30}},{\"id\":\"02\",\"title\":\"营地路线\",\"text\":\"路线很清楚\",\"url\":\"https://example.org/b\",\"metrics\":{\"likes\":0}},{\"id\":\"01\",\"title\":\"duplicate\"}]}}}];"
+      }
+    },
+    {
+      "name": "Fetch douyin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "4e9a5000-08a3-43b7-ae88-3b32672168ea",
+      "position": [
+        720,
+        -210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://onefeedapi.com/v1/douyin/videos/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $json.field }}",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Max-Price",
+              "value": "0.02"
+            },
+            {
+              "name": "X-Source",
+              "value": "npm-n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=onefeed-douyin-ranking-0-{{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 150000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Label douyin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "9246a881-00e5-47f9-aeb9-53643dd4fda3",
+      "position": [
+        990,
+        -210
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nif(r.code!=='ok'||!r.data)throw Error('Check request history before retrying');\nreturn [{json:{platform:'douyin',data:r.data}}];"
+      }
+    },
+    {
+      "name": "Prepare report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "025cadb8-65da-41ff-bc46-f88e1b7b8b4e",
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set(),rows=[];\n function safe(x){const s=String(x??'');return /^\\s*[=+@-]|^0\\d|^\\d{15}/.test(s)?\"'\"+s:s;}\n function pack(data){return data.length?[{json:{evidence:data}}]:[]}\n function ratio(a,b,k){return Number.isFinite(a)&&Number.isFinite(b)&&b>0?Math.round(k*a/b*100)/100:null}\n for(const {json} of $input.all()){\n const list=json.data.items??[json.data.item];\n for(const item of list){\n if(!item)throw Error('Unexpected row');\n const k=json.platform+':'+item.id;\n if(item.id!=null&&seen.has(k))continue;\n seen.add(k);rows.push({...item,platform:json.platform});\n }}\n return rows.sort((a,b)=>(b.metrics?.likes??-1)-(a.metrics?.likes??-1)).map((r,n)=>({json:{rank:n+1,title:r.title,id:r.id,likes:r.metrics?.likes??null,commentsPer1000Views:ratio(r.metrics?.comments,r.metrics?.views,1000)}}));"
+      }
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "d26849ec-ff1a-4a52-863d-6cbde66757eb",
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 320,
+        "content": "# Rank Douyin videos for a keyword\nSort this sample by likes. Inspect comments per thousand views only where the denominator exists. These are sample ranks, not platform-wide ranks.\n\nRun the sample first. Configure Header Auth (Authorization: Bearer YOUR_KEY) in Fetch nodes. Review X-Max-Price before changing live to true. Disabled external steps require separate credentials and permission. Keep AI keys separate. [Pricing](https://onefeedapi.com/apis/douyin/videos/search/)"
+      }
+    }
+  ],
+  "connections": {
+    "Start with a sample": {
+      "main": [
+        [
+          {
+            "node": "Inputs and approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Inputs and approval": {
+      "main": [
+        [
+          {
+            "node": "Live approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Live approved": {
+      "main": [
+        [
+          {
+            "node": "Fetch douyin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch douyin": {
+      "main": [
+        [
+          {
+            "node": "Label douyin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Label douyin": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Offline fixture": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

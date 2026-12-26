@@ -1,5 +1,7 @@
 # 自托管 n8n 抖音热榜工作流
 
+[Eight importable n8n templates for RedNote, Douyin and WeChat](examples/research/README.md) · [Offline tests](research.test.cjs)
+
 [English](README.en.md) · [OneFeedAPI](README.md)
 
 把手动触发器接到 Describe 节点，先核对抖音热榜的单次费用上限。定时抓榜时把查询放在分支之前，复用同一份结果，避免每个通知渠道各查一遍。

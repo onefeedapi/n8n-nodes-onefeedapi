@@ -1,0 +1,289 @@
+{
+  "name": "Watch a Douyin creator for new clips",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start with a sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "272e5811-cc14-4f22-b1e0-259ae7039c79",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs and approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "806095d4-c291-4c29-9090-1b248542e240",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const live = false;\nconst field = 'id';\nconst value = \"YOUR_CREATOR_ID\";\nif(live && (!value.trim() || value.startsWith('YOUR_') || ![\"id\"].includes(field)))throw Error('Set the public input first');\n\nreturn [{json:{live,field,value}}];"
+      }
+    },
+    {
+      "name": "Live approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "5187d1dc-da32-46df-93a8-bc285560d189",
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1055256e-92be-4d1a-b53c-6f74b6562b92",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Daily at 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "id": "75761339-6185-40ee-9862-c85f6268239b",
+      "position": [
+        0,
+        -210
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "disabled": true
+    },
+    {
+      "name": "Offline fixture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "a6c66d0d-f50f-4ad2-adf9-eb1ce0b417bf",
+      "position": [
+        740,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{\"json\":{\"platform\":\"douyin\",\"data\":{\"items\":[{\"id\":\"01\",\"title\":\"露营清单\",\"text\":\"很轻，但拉链容易卡\",\"summary\":\"三款轻量帐篷\",\"url\":\"https://example.org/a\",\"metrics\":{\"views\":2000,\"likes\":80,\"favorites\":32,\"comments\":30}},{\"id\":\"02\",\"title\":\"营地路线\",\"text\":\"路线很清楚\",\"url\":\"https://example.org/b\",\"metrics\":{\"likes\":0}},{\"id\":\"01\",\"title\":\"duplicate\"}]}}}];"
+      }
+    },
+    {
+      "name": "Fetch douyin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "40b6e965-8e22-43c4-b65f-e6907149b0a5",
+      "position": [
+        720,
+        -210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://onefeedapi.com/v1/douyin/users/videos/list",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $json.field }}",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Max-Price",
+              "value": "0.002"
+            },
+            {
+              "name": "X-Source",
+              "value": "npm-n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=onefeed-daily-douyin-0-{{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 150000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Label douyin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "9076138f-64b5-4642-b01d-1a75653cfabb",
+      "position": [
+        990,
+        -210
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nif(r.code!=='ok'||!r.data)throw Error('Check request history before retrying');\nreturn [{json:{platform:'douyin',data:r.data}}];"
+      }
+    },
+    {
+      "name": "Prepare report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "4f695926-e6f4-4e53-af47-5e23384f0a6d",
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set(),rows=[];\n function safe(x){const s=String(x??'');return /^\\s*[=+@-]|^0\\d|^\\d{15}/.test(s)?\"'\"+s:s;}\n function pack(data){return data.length?[{json:{evidence:data}}]:[]}\n function ratio(a,b,k){return Number.isFinite(a)&&Number.isFinite(b)&&b>0?Math.round(k*a/b*100)/100:null}\n for(const {json} of $input.all()){\n const list=json.data.items??[json.data.item];\n for(const item of list){\n if(!item)throw Error('Unexpected row');\n const k=json.platform+':'+item.id;\n if(item.id!=null&&seen.has(k))continue;\n seen.add(k);rows.push({...item,platform:json.platform});\n }}\n const state=$execution.mode==='manual'?{}:$getWorkflowStaticData('node');\n const previous=state.ids||[];\n const current=rows.filter(r=>r.id);\n state.ids=[...new Set([...current.map(r=>String(r.id)),...previous])].slice(0,500);\n if(!previous.length&&$execution.mode!=='manual')return [];\n return current.filter(r=>!previous.includes(String(r.id))).map(r=>({json:{id:r.id,title:r.title,url:r.url}}));"
+      }
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "b2c0824e-06a6-4362-a89e-4e9afa17a716",
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 320,
+        "content": "# Watch a Douyin creator for new clips\nThe first active scheduled execution establishes a baseline. Later production runs emit unseen IDs from the latest page. Missed pages are not backfilled.\n\nRun the sample first. Configure Header Auth (Authorization: Bearer YOUR_KEY) in Fetch nodes. Review X-Max-Price before changing live to true. Disabled external steps require separate credentials and permission. Keep AI keys separate. [Pricing](https://onefeedapi.com/apis/douyin/users/videos/list/)"
+      }
+    }
+  ],
+  "connections": {
+    "Start with a sample": {
+      "main": [
+        [
+          {
+            "node": "Inputs and approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Inputs and approval": {
+      "main": [
+        [
+          {
+            "node": "Live approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Daily at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Inputs and approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Live approved": {
+      "main": [
+        [
+          {
+            "node": "Fetch douyin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch douyin": {
+      "main": [
+        [
+          {
+            "node": "Label douyin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Label douyin": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Offline fixture": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

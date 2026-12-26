@@ -1,0 +1,373 @@
+{
+  "name": "Compare brand mentions on RedNote and Douyin",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Start with a sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "de167a0b-0ab6-482b-8bb3-cafce1f1dd0e",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs and approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "436fd609-3289-4eef-98c5-61455ac7cb56",
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const live = false;\nconst field = 'query';\nconst value = \"咖啡\";\nif(live && (!value.trim() || value.startsWith('YOUR_') || ![\"query\"].includes(field)))throw Error('Set the public input first');\n\nreturn [{json:{live,field,value}}];"
+      }
+    },
+    {
+      "name": "Live approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "6de3dd9d-e69b-4a2a-bf09-d5252f149837",
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9559b952-f14b-474a-8ac7-737d7a77a9ac",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Append both sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "id": "52485f8b-62bd-48c9-9394-91ca17081853",
+      "position": [
+        1260,
+        -250
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "name": "Offline fixture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "d633b162-dff0-4c61-ad4c-395ba02f1cc7",
+      "position": [
+        740,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return [{\"json\":{\"platform\":\"xiaohongshu\",\"data\":{\"items\":[{\"id\":\"01\",\"title\":\"露营清单\",\"text\":\"很轻，但拉链容易卡\",\"summary\":\"三款轻量帐篷\",\"url\":\"https://example.org/a\",\"metrics\":{\"views\":2000,\"likes\":80,\"favorites\":32,\"comments\":30}},{\"id\":\"02\",\"title\":\"营地路线\",\"text\":\"路线很清楚\",\"url\":\"https://example.org/b\",\"metrics\":{\"likes\":0}},{\"id\":\"01\",\"title\":\"duplicate\"}]}}},{\"json\":{\"platform\":\"douyin\",\"data\":{\"items\":[{\"id\":\"01\",\"title\":\"露营清单\",\"text\":\"很轻，但拉链容易卡\",\"summary\":\"三款轻量帐篷\",\"url\":\"https://example.org/a\",\"metrics\":{\"views\":2000,\"likes\":80,\"favorites\":32,\"comments\":30}},{\"id\":\"02\",\"title\":\"营地路线\",\"text\":\"路线很清楚\",\"url\":\"https://example.org/b\",\"metrics\":{\"likes\":0}},{\"id\":\"01\",\"title\":\"duplicate\"}]}}}];"
+      }
+    },
+    {
+      "name": "Fetch xiaohongshu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "485db865-cd24-4383-9eac-8824535e937a",
+      "position": [
+        720,
+        -210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://onefeedapi.com/v1/xiaohongshu/notes/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $json.field }}",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Max-Price",
+              "value": "0.02"
+            },
+            {
+              "name": "X-Source",
+              "value": "npm-n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=onefeed-brand-monitor-0-{{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 150000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Label xiaohongshu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "f2be689b-b9f9-498c-b20d-311a08f7d841",
+      "position": [
+        990,
+        -210
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nif(r.code!=='ok'||!r.data)throw Error('Check request history before retrying');\nreturn [{json:{platform:'xiaohongshu',data:r.data}}];"
+      }
+    },
+    {
+      "name": "Fetch douyin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "e86091fe-ff3a-4fcf-8acb-27a95843aacd",
+      "position": [
+        720,
+        -440
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://onefeedapi.com/v1/douyin/videos/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $json.field }}",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Max-Price",
+              "value": "0.02"
+            },
+            {
+              "name": "X-Source",
+              "value": "npm-n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=onefeed-brand-monitor-1-{{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 150000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Label douyin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "68cee6f5-181a-41ac-8a0a-9eea09aa35b1",
+      "position": [
+        990,
+        -440
+      ],
+      "parameters": {
+        "jsCode": "const r=$input.first().json;\nif(r.code!=='ok'||!r.data)throw Error('Check request history before retrying');\nreturn [{json:{platform:'douyin',data:r.data}}];"
+      }
+    },
+    {
+      "name": "Prepare report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "7526633e-eb47-43b5-8519-3c6a0a55e230",
+      "position": [
+        1500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set(),rows=[];\n function safe(x){const s=String(x??'');return /^\\s*[=+@-]|^0\\d|^\\d{15}/.test(s)?\"'\"+s:s;}\n function pack(data){return data.length?[{json:{evidence:data}}]:[]}\n function ratio(a,b,k){return Number.isFinite(a)&&Number.isFinite(b)&&b>0?Math.round(k*a/b*100)/100:null}\n for(const {json} of $input.all()){\n const list=json.data.items??[json.data.item];\n for(const item of list){\n if(!item)throw Error('Unexpected row');\n const k=json.platform+':'+item.id;\n if(item.id!=null&&seen.has(k))continue;\n seen.add(k);rows.push({...item,platform:json.platform});\n }}\n return rows.map(r=>({json:{platform:r.platform,id:r.id,title:r.title,url:r.url,likes:r.metrics?.likes??null}}));"
+      }
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "3b96481d-07d1-4f66-99e9-b40d46469329",
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 320,
+        "content": "# Compare brand mentions on RedNote and Douyin\nTwo separate first-page searches. The combined max is $0.04. Results keep platform labels and deduplicate only within each platform. A successful first call may be billed even if the other fails.\n\nRun the sample first. Configure Header Auth (Authorization: Bearer YOUR_KEY) in Fetch nodes. Review X-Max-Price before changing live to true. Disabled external steps require separate credentials and permission. Keep AI keys separate. [Pricing](https://onefeedapi.com/apis/xiaohongshu/notes/search/) [Pricing](https://onefeedapi.com/apis/douyin/videos/search/)"
+      }
+    }
+  ],
+  "connections": {
+    "Start with a sample": {
+      "main": [
+        [
+          {
+            "node": "Inputs and approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Inputs and approval": {
+      "main": [
+        [
+          {
+            "node": "Live approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Live approved": {
+      "main": [
+        [
+          {
+            "node": "Fetch xiaohongshu",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch douyin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offline fixture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch xiaohongshu": {
+      "main": [
+        [
+          {
+            "node": "Label xiaohongshu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Label xiaohongshu": {
+      "main": [
+        [
+          {
+            "node": "Append both sources",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Fetch douyin": {
+      "main": [
+        [
+          {
+            "node": "Label douyin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Label douyin": {
+      "main": [
+        [
+          {
+            "node": "Append both sources",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        []
+      ]
+    },
+    "Append both sources": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Offline fixture": {
+      "main": [
+        [
+          {
+            "node": "Prepare report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}
