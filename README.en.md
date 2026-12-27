@@ -1,5 +1,7 @@
 # Douyin trend workflows for self-hosted n8n
 
+[Import three Apify dataset workflows into n8n](examples/apify/) · Deduplicate WeChat articles, count RedNote purchase questions or rank Douyin trends. Try sample data without a key.
+
 [Eight importable n8n templates for RedNote, Douyin and WeChat](examples/research/README.md) · [Offline tests](research.test.cjs)
 
 [简体中文](README.zh-CN.md) · [OneFeedAPI](README.md)

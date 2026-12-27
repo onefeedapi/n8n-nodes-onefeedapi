@@ -1,0 +1,88 @@
+{
+  "name": "Build a WeChat reading list from an Apify dataset | OneFeedAPI",
+  "nodes": [
+    {
+      "name": "Test locally",
+      "id": "913cf74f-cb3f-4dbf-b464-9530624e2971",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste dataset JSON",
+      "id": "c11f76eb-f4d8-4b90-acc0-7e8709764248",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"url\": \"https://mp.weixin.qq.com/s/exampleA\",\n      \"title\": \"Coffee festival\",\n      \"id\": \"A\"\n    },\n    {\n      \"url\": \"https://mp.weixin.qq.com/s/exampleA\",\n      \"title\": \"Coffee festival\",\n      \"id\": \"A\"\n    },\n    {\n      \"url\": \"https://mp.weixin.qq.com/s/exampleB\",\n      \"title\": \"Coffee festival\",\n      \"id\": \"B\"\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Build a WeChat reading list",
+      "id": "d1ba5ac2-60c9-4722-b9aa-4c3d17f7a2b5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.all().flatMap(({json}) => Array.isArray(json.rows) ? json.rows : [json]);\nconst rows = input.filter(r => r && typeof r === 'object' && r.recordType !== 'price_preview' && r.mode !== 'preview');\nif (!rows.length) return [{json:{status:'No content rows',count:0}}];\nconst seen = new Set();\nconst unique = id => !id || (!seen.has(String(id)) && Boolean(seen.add(String(id))));\nconst articles = rows.filter(r => typeof r.url==='string' && /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/s(?:\\/|\\?)/i.test(r.url) && unique(r.id || r.url)).map(r => ({title:r.title || null,url:r.url,published:r.published_at || null}));\nreturn [{json:{count:articles.length,articles}}];"
+      }
+    },
+    {
+      "name": "How to use",
+      "id": "9e4bdc8b-7a82-489e-955c-eff24cb9033a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -265
+      ],
+      "parameters": {
+        "content": "### Build a WeChat reading list\nExpected: two distinct article links with the same headline. Paste your saved export as the rows array in the Edit Fields node. Keep it as data. No API call or credential required.",
+        "height": 205,
+        "width": 700
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Test locally": {
+      "main": [
+        [
+          {
+            "node": "Paste dataset JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste dataset JSON": {
+      "main": [
+        [
+          {
+            "node": "Build a WeChat reading list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

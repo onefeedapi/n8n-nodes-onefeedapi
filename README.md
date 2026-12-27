@@ -1,5 +1,9 @@
 # 自托管 n8n 抖音热榜工作流 · Douyin trend workflows for self-hosted n8n
 
+[Import three Apify dataset workflows into n8n](examples/apify/) · Deduplicate WeChat articles, count RedNote purchase questions or rank Douyin trends. Try sample data without a key.
+
+[导入三个 Apify 数据处理模板到 n8n](examples/apify/) · 公众号文章去重、小红书询价统计、抖音热榜排序。内置示例免密钥，不会启动采集。
+
 [Eight importable n8n templates for RedNote, Douyin and WeChat](examples/research/README.md) · [Offline tests](research.test.cjs)
 
 n8n 工作流按请求分别结算。失败的请求不扣费，已成功的页面仍独立计费。成功返回空列表可能产生费用。重试前先核对请求号和[价目表](https://onefeedapi.com/zh/pricing/)。

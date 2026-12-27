@@ -1,0 +1,88 @@
+{
+  "name": "Rank Douyin search trends from an Apify dataset | OneFeedAPI",
+  "nodes": [
+    {
+      "name": "Test locally",
+      "id": "708bba85-1d93-4cbf-bca1-c5fcd32f1405",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste dataset JSON",
+      "id": "7cf77331-925f-47bd-a604-499bbcf26a44",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"name\": \"Pinned example\",\n      \"rank\": null\n    },\n    {\n      \"name\": \"City walks\",\n      \"rank\": 3,\n      \"heat\": 0\n    },\n    {\n      \"name\": \"Coffee festival\",\n      \"rank\": 1,\n      \"heat\": 3400\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Rank Douyin search trends",
+      "id": "254de39b-87f8-4691-9306-8ae3953a0dec",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.all().flatMap(({json}) => Array.isArray(json.rows) ? json.rows : [json]);\nconst rows = input.filter(r => r && typeof r === 'object' && r.recordType !== 'price_preview' && r.mode !== 'preview');\nif (!rows.length) return [{json:{status:'No content rows',count:0}}];\nconst seen = new Set();\nconst unique = id => !id || (!seen.has(String(id)) && Boolean(seen.add(String(id))));\nconst ranked = rows.filter(r=>typeof r.name==='string' && r.name.trim() && Number.isInteger(r.rank) && r.rank>0).sort((a,b)=>a.rank-b.rank).filter(r=>unique(r.name.trim())).slice(0,10).map(r=>({rank:r.rank,topic:r.name,heat:r.heat ?? null}));\nreturn [{json:{count:ranked.length,ranked}}];"
+      }
+    },
+    {
+      "name": "How to use",
+      "id": "e3b42e22-06c9-4bf4-b6e7-249f94637200",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -265
+      ],
+      "parameters": {
+        "content": "### Rank Douyin search trends\nExpected: ranks 1 and 3. Pinned items without a rank are excluded. Paste your saved export as the rows array in the Edit Fields node. Keep it as data. No API call or credential required.",
+        "height": 205,
+        "width": 700
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Test locally": {
+      "main": [
+        [
+          {
+            "node": "Paste dataset JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste dataset JSON": {
+      "main": [
+        [
+          {
+            "node": "Rank Douyin search trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

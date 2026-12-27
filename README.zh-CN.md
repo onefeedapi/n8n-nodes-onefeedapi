@@ -1,5 +1,7 @@
 # 自托管 n8n 抖音热榜工作流
 
+[导入三个 Apify 数据处理模板到 n8n](examples/apify/) · 公众号文章去重、小红书询价统计、抖音热榜排序。内置示例免密钥，不会启动采集。
+
 [Eight importable n8n templates for RedNote, Douyin and WeChat](examples/research/README.md) · [Offline tests](research.test.cjs)
 
 [English](README.en.md) · [OneFeedAPI](README.md)
