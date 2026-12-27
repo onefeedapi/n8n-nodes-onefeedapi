@@ -1,0 +1,160 @@
+{
+  "name": "Count price and availability questions in Xiaohongshu comments from Apify",
+  "nodes": [
+    {
+      "name": "Test locally",
+      "id": "84c9851d-18cd-4bfc-a4af-13f356a04f4f",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste dataset JSON",
+      "id": "93a2aadb-3f26-4a5c-a2bd-f482b6523107",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"id\": \"A\",\n      \"text\": \"多少钱？\"\n    },\n    {\n      \"id\": \"A\",\n      \"text\": \"多少钱？\"\n    },\n    {\n      \"id\": \"B\",\n      \"text\": \"Where can I buy it?\"\n    },\n    {\n      \"id\": \"C\",\n      \"text\": \"太好看了\"\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "id": "3404064f-00b0-4386-b529-63cc6ed9bd1e",
+      "position": [
+        540,
+        0
+      ],
+      "name": "Split export into rows",
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "name": "Count purchase questions",
+      "id": "ae135d02-b01f-4cc2-a375-7566c767d7d5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.all().map(item => item.json);\nconst rows = input.filter(r => r && typeof r === 'object' && r.recordType !== 'price_preview' && r.mode !== 'preview');\nif (!rows.length) return [{json:{status:'No content rows',count:0}}];\nconst seen = new Set();\nconst unique = id => !id || (!seen.has(String(id)) && Boolean(seen.add(String(id))));\nconst sample = rows.filter(r=>typeof r.text==='string' && r.text.trim() && unique(r.id));\nconst price = /多少钱|什么价|价格|how much|price/i;\nconst availability = /哪里买|怎么买|求链接|有货|where (?:can i |to )?buy|in stock/i;\nconst count = pattern => sample.filter(r=>pattern.test(r.text)).length;\nreturn [{json:{comments:sample.length,price:count(price),availability:count(availability),matched:sample.filter(r=>price.test(r.text)||availability.test(r.text)).length}}];"
+      }
+    },
+    {
+      "name": "How to use",
+      "id": "6c53567e-a479-4f75-916f-d11c892fb16b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -390
+      ],
+      "parameters": {
+        "content": "## 1. Count purchase questions\nReview a RedNote comment export without sending the text to a model. English and Chinese keyword matches count once per category. A comment can match both. Review a sample before treating these counts as purchase intent.\n\n**Try the sample**\nThree unique comments include one price question and one asking where to buy. Only totals leave the last step.",
+        "width": 500,
+        "height": 350
+      }
+    },
+    {
+      "name": "Set up your export",
+      "id": "237d9181-98ec-48b0-8019-ffee3f6f9011",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        -390
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 350,
+        "content": "## 2. Run the sample first\n1. Run once with the included example.\n2. After the exercise, open Paste dataset JSON. Keep the rows field and replace its array with a small, authorized Apify JSON export.\n3. Run again and inspect Count purchase questions.\n\nNo credentials or live requests. An empty array stops at the split step. Remove personal details before sharing execution logs."
+      }
+    },
+    {
+      "name": "Validate results",
+      "id": "73d16a50-035d-4cfc-84c5-570aed6c536c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        240
+      ],
+      "parameters": {
+        "content": "## 4. Interpret the counts\nKeep the original comment id and text fields when exporting. Identical IDs count once. Comments without an ID can appear more than once across pages. Try adding a comment that asks both how much an item costs and where to buy it. The two category counts rise together while the matched total increases by only one.",
+        "width": 520,
+        "height": 295
+      }
+    },
+    {
+      "name": "Practice with the sample",
+      "id": "aa376721-27af-430f-a8e1-7e9ea7559f09",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        240
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 310,
+        "color": 4,
+        "content": "## 3. Test your assumptions\nAdd a row with id D and the text “How much and where can I buy it?” Run again. The price and availability totals should both reach two, while matched reaches three. Change D to A and run again. The repeated ID is ignored, so the original totals return. This shows why counting category hits can overstate the number of interested comments.\n\nRestore the sample before trying another variation."
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Test locally": {
+      "main": [
+        [
+          {
+            "node": "Paste dataset JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste dataset JSON": {
+      "main": [
+        [
+          {
+            "node": "Split export into rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split export into rows": {
+      "main": [
+        [
+          {
+            "node": "Count purchase questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

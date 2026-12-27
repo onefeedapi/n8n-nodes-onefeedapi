@@ -1,5 +1,16 @@
 # 自托管 n8n 抖音热榜工作流 · Douyin trend workflows for self-hosted n8n
 
+## Work with a saved export
+
+Import the JSON file into n8n and run the sample first. The tutorial uses local data. Starting a separate Apify run or fetching live data can incur charges. Use the linked skill to interpret the results.
+
+| Task / 任务 | Saved dataset | n8n JSON | Agent skill |
+|---|---|---|---|
+| WeChat · article IDs | [Apify](https://apify.com/onefeedapi/wechat-official-account-articles) | [Tutorial](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/examples/tutorials/wechat.json) | [wechat-brief](https://github.com/onefeedapi/skills/tree/main/wechat-brief) |
+| RedNote · buying questions | [Apify](https://apify.com/onefeedapi/xiaohongshu-comment-export) | [Tutorial](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/examples/tutorials/rednote.json) | [comment-themes](https://github.com/onefeedapi/skills/tree/main/comment-themes) |
+| Douyin · ranked topics | [Apify](https://apify.com/onefeedapi/douyin-trends) | [Tutorial](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/examples/tutorials/douyin.json) | [douyin-trend-brief](https://github.com/onefeedapi/skills/tree/main/douyin-trend-brief) |
+| Douyin · FAQ | Manual JSON | [Tutorial](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/examples/tutorials/douyin-faq.json) | [douyin-comment-faq](https://github.com/onefeedapi/skills/tree/main/douyin-comment-faq) |
+
 [Import three Apify dataset workflows into n8n](examples/apify/) · Deduplicate WeChat articles, count RedNote purchase questions or rank Douyin trends. Try sample data without a key.
 
 [导入三个 Apify 数据处理模板到 n8n](examples/apify/) · 公众号文章去重、小红书询价统计、抖音热榜排序。内置示例免密钥，不会启动采集。

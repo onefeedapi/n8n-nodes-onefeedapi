@@ -1,0 +1,160 @@
+{
+  "name": "Deduplicate WeChat Official Account articles from an Apify export",
+  "nodes": [
+    {
+      "name": "Test locally",
+      "id": "913cf74f-cb3f-4dbf-b464-9530624e2971",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste dataset JSON",
+      "id": "c11f76eb-f4d8-4b90-acc0-7e8709764248",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"url\": \"https://mp.weixin.qq.com/s/exampleA\",\n      \"title\": \"Coffee festival\",\n      \"id\": \"A\"\n    },\n    {\n      \"url\": \"https://mp.weixin.qq.com/s/exampleA\",\n      \"title\": \"Coffee festival\",\n      \"id\": \"A\"\n    },\n    {\n      \"url\": \"https://mp.weixin.qq.com/s/exampleB\",\n      \"title\": \"Coffee festival\",\n      \"id\": \"B\"\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "id": "5c660ab5-a80e-41af-8965-bdaaf18a5f88",
+      "position": [
+        540,
+        0
+      ],
+      "name": "Split export into rows",
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "name": "Keep distinct article links",
+      "id": "d1ba5ac2-60c9-4722-b9aa-4c3d17f7a2b5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.all().map(item => item.json);\nconst rows = input.filter(r => r && typeof r === 'object' && r.recordType !== 'price_preview' && r.mode !== 'preview');\nif (!rows.length) return [{json:{status:'No content rows',count:0}}];\nconst seen = new Set();\nconst unique = id => !id || (!seen.has(String(id)) && Boolean(seen.add(String(id))));\nconst articles = rows.filter(r => typeof r.url==='string' && /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/s(?:\\/|\\?)/i.test(r.url) && unique(r.id || r.url)).map(r => ({title:r.title || null,url:r.url,published:r.published_at || null}));\nreturn [{json:{count:articles.length,articles}}];"
+      }
+    },
+    {
+      "name": "How to use",
+      "id": "9e4bdc8b-7a82-489e-955c-eff24cb9033a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -390
+      ],
+      "parameters": {
+        "content": "## 1. Keep distinct article links\nUse this when two publishers share a headline. Keep the first occurrence of each article ID, falling back to its exact link when the ID is missing. Only WeChat article links are kept.\n\n**Try the sample**\nTwo articles have the same headline but different links. The duplicate of article A is gone.",
+        "width": 500,
+        "height": 350
+      }
+    },
+    {
+      "name": "Set up your export",
+      "id": "d5b4b30c-de6c-46aa-9916-1d332355c713",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        -390
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 350,
+        "content": "## 2. Run the sample first\n1. Run once with the included example.\n2. After the exercise, open Paste dataset JSON. Keep the rows field and replace its array with a small, authorized Apify JSON export.\n3. Run again and inspect Keep distinct article links.\n\nNo credentials or live requests. An empty array stops at the split step. Remove personal details before sharing execution logs."
+      }
+    },
+    {
+      "name": "Validate results",
+      "id": "7fc6e669-ee24-439b-ab66-4e4ab9cedd70",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        240
+      ],
+      "parameters": {
+        "content": "## 4. Check missing articles\nInspect the url field first. The workflow accepts HTTPS links on mp.weixin.qq.com that start with the article path /s/ or /s?. A title alone cannot identify an article. If two exports use different IDs for the same link, standardize those IDs before combining them. Compare the final count with the length of the articles array.",
+        "width": 520,
+        "height": 295
+      }
+    },
+    {
+      "name": "Practice with the sample",
+      "id": "1c3a1c72-559b-4f2a-b1aa-4f9c1965b009",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        240
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 310,
+        "color": 4,
+        "content": "## 3. Test your assumptions\nTry removing the id from just the second copy of article A in the sample. Run again. The count rises from two to three because one row now uses its URL as the key and the other still uses A. Remove the id from both copies and run again. The count returns to two. Choose a consistent identifier across files before merging exports.\n\nRestore the sample before trying another variation."
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Test locally": {
+      "main": [
+        [
+          {
+            "node": "Paste dataset JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste dataset JSON": {
+      "main": [
+        [
+          {
+            "node": "Split export into rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split export into rows": {
+      "main": [
+        [
+          {
+            "node": "Keep distinct article links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

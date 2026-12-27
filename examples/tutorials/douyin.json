@@ -1,0 +1,160 @@
+{
+  "name": "Rank the top 10 Douyin topics from an Apify export",
+  "nodes": [
+    {
+      "name": "Test locally",
+      "id": "708bba85-1d93-4cbf-bca1-c5fcd32f1405",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste dataset JSON",
+      "id": "7cf77331-925f-47bd-a604-499bbcf26a44",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"name\": \"Pinned example\",\n      \"rank\": null\n    },\n    {\n      \"name\": \"City walks\",\n      \"rank\": 3,\n      \"heat\": 0\n    },\n    {\n      \"name\": \"Coffee festival\",\n      \"rank\": 1,\n      \"heat\": 3400\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "id": "900730b4-abdc-4146-bc69-e074a23d4044",
+      "position": [
+        540,
+        0
+      ],
+      "name": "Split export into rows",
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "name": "Rank unique topics",
+      "id": "254de39b-87f8-4691-9306-8ae3953a0dec",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.all().map(item => item.json);\nconst rows = input.filter(r => r && typeof r === 'object' && r.recordType !== 'price_preview' && r.mode !== 'preview');\nif (!rows.length) return [{json:{status:'No content rows',count:0}}];\nconst seen = new Set();\nconst unique = id => !id || (!seen.has(String(id)) && Boolean(seen.add(String(id))));\nconst ranked = rows.filter(r=>typeof r.name==='string' && r.name.trim() && Number.isInteger(r.rank) && r.rank>0).sort((a,b)=>a.rank-b.rank).filter(r=>unique(r.name.trim())).slice(0,10).map(r=>({rank:r.rank,topic:r.name,heat:r.heat ?? null}));\nreturn [{json:{count:ranked.length,ranked}}];"
+      }
+    },
+    {
+      "name": "How to use",
+      "id": "e3b42e22-06c9-4bf4-b6e7-249f94637200",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -390
+      ],
+      "parameters": {
+        "content": "## 1. Rank unique topics\nBuild a shortlist for an editorial meeting. Rows without a positive integer rank are excluded. When a topic repeats, keep its best rank. Missing heat stays blank and zero stays zero.\n\n**Try the sample**\nCoffee festival comes first. City walks keeps its zero heat value. The pinned item has no rank and is excluded.",
+        "width": 500,
+        "height": 350
+      }
+    },
+    {
+      "name": "Set up your export",
+      "id": "6c3fe1dd-1f17-4278-a7f1-de28ec345f82",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        -390
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 350,
+        "content": "## 2. Run the sample first\n1. Run once with the included example.\n2. After the exercise, open Paste dataset JSON. Keep the rows field and replace its array with a small, authorized Apify JSON export.\n3. Run again and inspect Rank unique topics.\n\nNo credentials or live requests. An empty array stops at the split step. Remove personal details before sharing execution logs."
+      }
+    },
+    {
+      "name": "Validate results",
+      "id": "5b5331ad-c000-4104-998b-b7a5435af659",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        240
+      ],
+      "parameters": {
+        "content": "## 4. Check the ranking\nUse one snapshot at a time. Mixing several dates produces the best rank seen across those dates, which can look like a current ranking. The rank field must contain a number. If your spreadsheet exported ranks as text, convert them to integers first. Compare the output order with the source ranks rather than the heat values.",
+        "width": 520,
+        "height": 295
+      }
+    },
+    {
+      "name": "Practice with the sample",
+      "id": "84742d88-5d6e-40c7-b8e5-986644429bd6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        240
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 310,
+        "color": 4,
+        "content": "## 3. Test your assumptions\nAdd a row for City walks with numeric rank 2 and heat 500. The list still contains two topics, but City walks moves from rank 3 to rank 2. Put quotation marks around the new rank and rerun. The new row is skipped because its rank is now text. Check the data type whenever a topic appears to be missing.\n\nRestore the sample before trying another variation."
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Test locally": {
+      "main": [
+        [
+          {
+            "node": "Paste dataset JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste dataset JSON": {
+      "main": [
+        [
+          {
+            "node": "Split export into rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split export into rows": {
+      "main": [
+        [
+          {
+            "node": "Rank unique topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

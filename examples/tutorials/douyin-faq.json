@@ -1,0 +1,160 @@
+{
+  "name": "Group Douyin product questions for a support FAQ",
+  "nodes": [
+    {
+      "name": "Test locally",
+      "id": "84c9851d-18cd-4bfc-a4af-13f356a04f4f",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste dataset JSON",
+      "id": "93a2aadb-3f26-4a5c-a2bd-f482b6523107",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"cid\": \"1\",\n      \"text\": \"多久发货？\"\n    },\n    {\n      \"cid\": \"1\",\n      \"text\": \"多久发货？\"\n    },\n    {\n      \"cid\": \"2\",\n      \"text\": \"有大码吗？\"\n    },\n    {\n      \"cid\": \"3\",\n      \"text\": \"Can I return this?\"\n    },\n    {\n      \"cid\": \"4\",\n      \"text\": \"很好\"\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "id": "3404064f-00b0-4386-b529-63cc6ed9bd1e",
+      "position": [
+        540,
+        0
+      ],
+      "name": "Split export into rows",
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "name": "Count FAQ topics",
+      "id": "ae135d02-b01f-4cc2-a375-7566c767d7d5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const seen = new Set();\nconst groups = {shipping: /发货|快递|运费|shipping|delivery/i, sizing: /尺码|大码|小码|size|sizing/i, returns: /退货|退款|换货|return|refund/i};\nconst totals = {shipping:0,sizing:0,returns:0,other:0};\nlet comments = 0;\nfor (const {json:r} of $input.all()) {\n  if (!r || typeof r.text !== 'string' || !r.text.trim() || r.recordType === 'price_preview' || r.mode === 'preview') continue;\n  const id = String(r.cid ?? r.id ?? '').trim();\n  if (id && seen.has(id)) continue;\n  if (id) seen.add(id);\n  comments++;\n  const topics = Object.keys(groups).filter(key => groups[key].test(r.text));\n  if (!topics.length) totals.other++;\n  for (const key of topics) totals[key]++;\n}\nreturn [{json:{comments,...totals}}];"
+      }
+    },
+    {
+      "name": "How to use",
+      "id": "6c53567e-a479-4f75-916f-d11c892fb16b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -390
+      ],
+      "parameters": {
+        "content": "## Run the sample\nA support lead wants to know which questions need a product FAQ. Start with five simulated comments. One comment appears twice. Expect four distinct comments, one each for shipping, sizing, returns and other. The last step outputs counts only.",
+        "width": 500,
+        "height": 350
+      }
+    },
+    {
+      "name": "Set up your export",
+      "id": "237d9181-98ec-48b0-8019-ffee3f6f9011",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        -390
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 350,
+        "content": "## Prepare a saved export\nOpen Paste dataset JSON and keep the rows array. Each record needs text. Map your stable comment identifier to cid or id. Remove author profiles, private links and contact details before import. No live requests or credentials are needed."
+      }
+    },
+    {
+      "name": "Validate results",
+      "id": "73d16a50-035d-4cfc-84c5-570aed6c536c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        490,
+        240
+      ],
+      "parameters": {
+        "content": "## Review before publishing\nCheck unmatched comments for missing expressions. Add a relevant term to the matching group and rerun the sample. A mention of delivery can be praise rather than a question. Confirm the wording against your source before drafting a public answer.",
+        "width": 520,
+        "height": 295
+      }
+    },
+    {
+      "name": "Practice with the sample",
+      "id": "aa376721-27af-430f-a8e1-7e9ea7559f09",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        240
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 310,
+        "color": 4,
+        "content": "## Test overlapping topics\nChange the sizing example to “Which size should I buy and can I return this?” The sizing count stays at one and returns rises to two. The comment count stays at four. Categories overlap, so adding them would overstate the audience."
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Test locally": {
+      "main": [
+        [
+          {
+            "node": "Paste dataset JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste dataset JSON": {
+      "main": [
+        [
+          {
+            "node": "Split export into rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split export into rows": {
+      "main": [
+        [
+          {
+            "node": "Count FAQ topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
