@@ -137,3 +137,18 @@ test("agent pricing workflow keeps a fixed uncredentialed Describe operation", a
   }}, [{json: {operation:"fetchPage", approved:true}}]);
   assert.equal(result[0][0].json.maxCharge, "0.02");
 });
+
+test("Fetch Page approval is mandatory, initially off and cannot come from an expression", async () => {
+  const field = new OneFeedApi().description.properties.find(p => p.name === "approved");
+  assert.equal(field.required, true);
+  assert.equal(field.default, false);
+  assert.equal(field.noDataExpression, true);
+  assert.deepEqual(field.displayOptions.show.operation, ["fetchPage"]);
+  let requests = 0;
+  for (const approved of [undefined, false, "true", 1]) {
+    await assert.rejects(run({ ...good, approved }, {
+      httpRequestWithAuthentication: async () => { requests++; return response; }
+    }), /Approval/);
+  }
+  assert.equal(requests, 0);
+});

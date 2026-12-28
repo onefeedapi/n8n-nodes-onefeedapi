@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-onefeedapi",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "MIT",
   "description": "Inspect social data prices and retrieve one approved public page in n8n",
   "author": {

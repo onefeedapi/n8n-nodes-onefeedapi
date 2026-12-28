@@ -13,15 +13,15 @@
 | Douyin · ranked topics | [Apify](https://apify.com/onefeedapi/douyin-trends) | [Tutorial](https://github.com/onefeedapi/n8n-nodes-onefeedapi/releases/download/apify-exports-v1/douyin.json) | [douyin-trend-brief](https://github.com/onefeedapi/skills/tree/main/douyin-trend-brief) |
 | Douyin · FAQ | Manual JSON | [Tutorial](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/examples/tutorials/douyin-faq.json) | [douyin-comment-faq](https://github.com/onefeedapi/skills/tree/main/douyin-comment-faq) |
 
-[Eight importable n8n templates for RedNote, Douyin and WeChat](examples/research/README.md) · [Offline tests](research.test.cjs)
+[Eight importable n8n templates for RedNote, Douyin and WeChat](../examples/research/README.md) · [Offline tests](../research.test.cjs)
 
-[English](README.en.md) · [OneFeedAPI](README.md)
+[English](../README.md)
 
 把手动触发器接到 Describe 节点，先核对抖音热榜的单次费用上限。定时抓榜时把查询放在分支之前，复用同一份结果，避免每个通知渠道各查一遍。
 
 ## 示例与结果核对
 
-导入[查价子工作流](examples/agent-pricing.json)，选择 Describe，填入 douyin.trends.list。检查返回的 max_charge 后再接后续分支。
+导入[查价子工作流](../examples/agent-pricing.json)，选择 Describe，填入 douyin.trends.list。检查返回的 maxCharge 后再接后续分支。
 用于核对操作的目录字段节选，价格请读取当前回执。
 ```json
 {

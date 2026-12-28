@@ -75,12 +75,13 @@ export class OneFeedApi implements INodeType {
       {
         displayName: "Approve One Paid Page",
         name: "approved",
+        required: true,
         type: "boolean",
         default: false,
         noDataExpression: true,
         displayOptions: paid,
         description:
-          "Whether to accept charges for this single page, including successful empty pages. Failed requests are free",
+          "Whether to accept charges for this single page, including successful empty pages. Failed requests are free.",
       },
     ],
     usableAsTool: true,

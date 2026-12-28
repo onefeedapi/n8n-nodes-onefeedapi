@@ -26,6 +26,9 @@ jobs:
       - run: npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
       - run: npm run lint
       - run: npm test
-      - run: npm pack --ignore-scripts
-      - run: npm publish ./n8n-nodes-onefeedapi-0.1.4.tgz --access public --ignore-scripts --provenance
+      - name: Check the packaged README
+        run: |
+          npm pack --ignore-scripts --json > "$RUNNER_TEMP/pack.json"
+          node verify-pack.cjs "$RUNNER_TEMP/pack.json"
+      - run: npm publish "./n8n-nodes-onefeedapi-$(node -p 'require("./package.json").version').tgz" --access public --ignore-scripts --provenance
         if: inputs.publish
