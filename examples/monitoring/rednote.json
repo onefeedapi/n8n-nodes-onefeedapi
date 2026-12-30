@@ -1,0 +1,546 @@
+{
+  "name": "Triage RedNote buying questions from Apify into Google Sheets and Slack",
+  "nodes": [
+    {
+      "id": "3009952d-bedb-40a3-afc7-22eb89aa6406",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -530,
+        0
+      ],
+      "parameters": {
+        "width": 490,
+        "height": 560,
+        "color": 7,
+        "content": "## Triage RedNote buying questions from Apify into Google Sheets and Slack\nTurn a comment backlog into a review queue without copying names or comment text to Slack.\n\n### 1. Try it offline\nRun the manual trigger. Inspect **Route purchase questions** for sample rows and a digest. The guard blocks all writes and messages.\n\n### 2. Prepare two Google Sheets tabs\nIn **Sources**, add a dataset_id header and one saved Apify dataset ID per row. Refresh these IDs when exports change. Use a dedicated **History** tab with these headers in row 1, one per cell:\n\n`key,date,note,category,priority`\n\nSelect your spreadsheet and Google Sheets credentials in all three Sheets nodes. Keep IDs and dates as plain text. Use a separate spreadsheet per workflow."
+      }
+    },
+    {
+      "id": "9cc04c4b-c3ac-4b2e-a007-49bba3e0f72a",
+      "name": "Read exports",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        0
+      ],
+      "parameters": {
+        "width": 1250,
+        "height": 430,
+        "color": 5,
+        "content": "## Daily at 09:00 UTC • saved datasets only\nUse a private Apify Header Auth credential named Authorization with value Bearer followed by a space and your token. No Actor runs here. Read up to 10 datasets, each capped at 1,000 rows. Larger exports stop before writes. Check Apify storage and transfer costs before enabling.\n\nSupply id or comment_id and text or content. Terms optionally limit the comment text. Price, stock, shipping and return signals use English and Chinese phrases. A match is a review lead, never proof of intent. Multi-signal comments get priority. Keep the source export for lookup."
+      }
+    },
+    {
+      "id": "465d4035-3f04-4f79-bee8-a317cfb583af",
+      "name": "Practice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        480
+      ],
+      "parameters": {
+        "width": 610,
+        "height": 330,
+        "color": 4,
+        "content": "## Test with synthetic rows\nRun the manual trigger. Change the sample rows to test a duplicate. For scheduled filtering, set terms on the object returned by Combine exports and history."
+      }
+    },
+    {
+      "id": "6f154bb0-650b-47e7-b2ed-5ac2b7af8daf",
+      "name": "Decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        0
+      ],
+      "parameters": {
+        "width": 470,
+        "height": 440,
+        "color": 6,
+        "content": "## Compare with History\nOnly new matching keys can leave this branch. Previews, invalid rows and duplicates are counted. No new matches? Check the summary here. No notification is sent."
+      }
+    },
+    {
+      "id": "0664df0e-8885-437f-a99e-d7a985aab84d",
+      "name": "Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1740,
+        0
+      ],
+      "parameters": {
+        "width": 780,
+        "height": 450,
+        "color": 3,
+        "content": "## Save first, then post one digest\nChoose a private Slack channel and connect Slack. Invite the app. Activate only after setup. Avoid overlapping runs. If delivery fails after a write, retry the Slack step using the saved summary. Reprocessing the export skips stored keys."
+      }
+    },
+    {
+      "id": "5d94a684-2934-4c05-8b37-03cc8e16bf04",
+      "name": "Try the sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        680,
+        650
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "015167f4-375b-4e68-b044-2edb5879e433",
+      "name": "Sample export and prior rows",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        970,
+        650
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"id\": \"p\",\n      \"text\": \"How much is this?\",\n      \"note_id\": \"n1\"\n    },\n    {\n      \"id\": \"p\",\n      \"text\": \"How much is this?\"\n    },\n    {\n      \"id\": \"q\",\n      \"text\": \"哪里买？多少钱？\",\n      \"note_id\": \"n2\"\n    },\n    {\n      \"id\": \"r\",\n      \"text\": \"好好看\"\n    },\n    {\n      \"id\": \"old\",\n      \"text\": \"Can I return it?\"\n    }\n  ],\n  \"history\": [\n    {\n      \"key\": \"comment:old\"\n    }\n  ],\n  \"date\": \"2025-01-02\",\n  \"terms\": \"\",\n  \"live\": false\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7600ef22-5a1a-4d68-81c0-709954a75ad3",
+      "name": "Daily check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "81b4e79d-4975-4f22-95df-94e253ad3b12",
+      "name": "List monitored datasets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        230,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sources"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "268076fe-4bca-40f2-86f2-e50a9f68f7a9",
+      "name": "Validate dataset IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        430,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const ids=[...new Set($input.all().map(i=>String(i.json.dataset_id??'').trim()).filter(Boolean))];\n if(!ids.length||ids.length>10||ids.some(s=>!/^[a-zA-Z0-9]{1,64}$/.test(s)))throw Error('Enter 1–10 saved Apify dataset IDs in Sources. Use IDs only.');\n return ids.map(dataset_id=>({json:{dataset_id}}))"
+      }
+    },
+    {
+      "id": "1938df36-a46e-472e-9bb8-2ec273cdb04b",
+      "name": "Read saved datasets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        630,
+        240
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset_id }}/items?format=json&limit=1001&desc=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c35d27bc-4781-4f9f-8d29-2eaebbdd7fc0",
+      "name": "Load previous observations",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        830,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "History"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "6388c66c-b6c9-41ea-94da-f67ea87cb399",
+      "name": "Combine exports and history",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$('Read saved datasets').all().flatMap(({json})=>{\n  if(!Array.isArray(json.body)||json.body.length>1000)throw Error('Expected a JSON array of up to 1000 rows per dataset. Split larger exports first.');\n  return json.body;\n });\n const history=$input.all().map(x=>x.json).filter(x=>x.key);\n return [{json:{rows,history,date:new Date().toISOString().slice(0,10),live:true}}]"
+      }
+    },
+    {
+      "id": "ffe19490-5d53-43f8-8cb9-0ea57544fc72",
+      "name": "Route purchase questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const kind = 'rednote';\nconst { rows, history, date, live, terms = '' } = $input.first().json;\nconst words = terms.toLowerCase().split(',').map(s => s.trim()).filter(Boolean);\nconst matches = t => !words.length || words.some(w => t.toLowerCase().includes(w));\nconst clean = v => typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';\nconst num = v => /^\\d+$/.test(clean(v)) && Number.isSafeInteger(+v) ? +v : null;\nconst safe = v => /^[=+@-]/.test(v) ? \"'\" + v : v;\nconst seen = new Set(history.map(h => h.key)), picked = new Map();\nlet invalid = 0, ignored = 0, duplicates = 0;\n\n\nfor (const r of rows) {\n    if (!r || r.recordType === 'price_preview' || r.mode === 'preview') {\n        ignored++;\n        continue;\n    }\n    let row;\n    {\n        const text = clean(r.text || r.content), cid = clean(r.comment_id ?? r.id);\n        if (!text || !cid) {\n            invalid++;\n            continue;\n        }\n        const flags = Object.entries({ price: /多少钱|价格|多钱|how much|\\bprice\\b/i, stock: /哪里买|有货|库存|链接|where (can i |to )?buy|in stock|sold out/i, shipping: /包邮|发货|配送|shipping|delivery/i, returns: /退货|退换|退款|\\breturns?\\b|refund/i }).filter(([, re]) => re.test(text)).map(([label]) => label);\n        if (!flags.length || !matches(text)) {\n            ignored++;\n            continue;\n        }\n        row = { key: 'comment:' + cid, date, note: safe(clean(r.note_id)), category: flags.join(', '), priority: flags.length > 1 ? 'high' : 'normal' };\n    }\n    if (seen.has(row.key)) {\n        duplicates++;\n        continue;\n    }\n    if (picked.has(row.key)) {\n        duplicates++;\n        \n            continue;\n    }\n    picked.set(row.key, row);\n}\nconst output = [...picked.values()];\nconst count = (f) => output.filter(f).length;\nconst escape = s => s.replace(/[<>&*_`~\\r\\n]/g, ' ').slice(0, 90);\nlet detail;\n{\n    output.sort((a, b) => a.priority.localeCompare(b.priority));\n    detail = 'RedNote | High priority ' + count(r => r.priority === 'high') + ' · ' + ['price', 'stock', 'shipping', 'returns'].map(k => k + ' ' + count(r => r.category.includes(k))).join(' · ');\n}\nreturn [{ json: { live, output, duplicates, invalid, ignored, summary: date + ' UTC | ' + output.length + ' new rows · ' + detail + ' · Invalid ' + invalid + ' · Filtered ' + ignored + ' · Already seen ' + duplicates } }];\n"
+      }
+    },
+    {
+      "id": "4b513875-6fe0-46df-85cc-7b50400f3a46",
+      "name": "Scheduled with new rows",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e1281ba3-70d8-44dc-a59e-8b3eb8f215b7",
+              "leftValue": "={{ $json.live === true && $json.output.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6ca46a01-f416-4afe-b328-70b4b895a846",
+      "name": "One item per new key",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        220
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output",
+        "options": {}
+      }
+    },
+    {
+      "id": "476f8b30-37d7-40c8-a4c1-17a40422b2bb",
+      "name": "Save by stable key",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2020,
+        220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "History"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      }
+    },
+    {
+      "id": "ffb54217-3283-47e3-88b8-32811271a3a3",
+      "name": "Post one private digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2280,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "={{ $('Route purchase questions').first().json.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Try the sample": {
+      "main": [
+        [
+          {
+            "node": "Sample export and prior rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample export and prior rows": {
+      "main": [
+        [
+          {
+            "node": "Route purchase questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily check": {
+      "main": [
+        [
+          {
+            "node": "List monitored datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List monitored datasets": {
+      "main": [
+        [
+          {
+            "node": "Validate dataset IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate dataset IDs": {
+      "main": [
+        [
+          {
+            "node": "Read saved datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved datasets": {
+      "main": [
+        [
+          {
+            "node": "Load previous observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load previous observations": {
+      "main": [
+        [
+          {
+            "node": "Combine exports and history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine exports and history": {
+      "main": [
+        [
+          {
+            "node": "Route purchase questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route purchase questions": {
+      "main": [
+        [
+          {
+            "node": "Scheduled with new rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scheduled with new rows": {
+      "main": [
+        [
+          {
+            "node": "One item per new key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per new key": {
+      "main": [
+        [
+          {
+            "node": "Save by stable key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save by stable key": {
+      "main": [
+        [
+          {
+            "node": "Post one private digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "pinData": {}
+}

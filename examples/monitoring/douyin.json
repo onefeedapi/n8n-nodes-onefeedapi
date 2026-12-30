@@ -1,0 +1,573 @@
+{
+  "name": "Spot rising Douyin topics from Apify with Google Sheets and Slack",
+  "nodes": [
+    {
+      "id": "e208360f-b051-48b3-aa71-eeb0a44d15b7",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -530,
+        0
+      ],
+      "parameters": {
+        "width": 490,
+        "height": 560,
+        "color": 7,
+        "content": "## Spot rising Douyin topics from Apify with Google Sheets and Slack\nFind fast climbers without mistaking the first observation for a jump.\n\n### 1. Try it offline\nRun the manual trigger. Inspect **Compare daily ranks** for sample rows and a digest. The guard blocks all writes and messages.\n\n### 2. Prepare two Google Sheets tabs\nIn **Sources**, add two headers, dataset_id and captured_utc. Use one saved dataset and its actual export date (YYYY-MM-DD, UTC). Replace both for a new snapshot. Use a dedicated **History** tab with these headers in row 1, one per cell:\n\n`key,date,topic,rank,previous,climb,heat,signal`\n\nSelect your spreadsheet and Google Sheets credentials in all three Sheets nodes. Keep IDs and dates as plain text. Use a separate spreadsheet per workflow."
+      }
+    },
+    {
+      "id": "466d0f32-f75d-443b-b827-e6d985a6a036",
+      "name": "Read exports",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        0
+      ],
+      "parameters": {
+        "width": 1250,
+        "height": 430,
+        "color": 5,
+        "content": "## Daily at 09:00 UTC • saved datasets only\nUse a private Apify Header Auth credential named Authorization with value Bearer followed by a space and your token. No Actor runs here. Read one current dataset capped at 1,000 rows. Larger exports stop before writes. Check Apify storage and transfer costs before enabling.\n\nUse name or topic and numeric rank. One ranking per sheet. Keep only the latest snapshot in Sources. Optional terms filter topic text. The first observation each UTC day wins. Compare with the previous observed day. New top-ten entries and climbs of at least five places are flagged."
+      }
+    },
+    {
+      "id": "65c06764-0ea5-45ea-b7f0-b571f7e792c4",
+      "name": "Practice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        480
+      ],
+      "parameters": {
+        "width": 610,
+        "height": 330,
+        "color": 4,
+        "content": "## Test with synthetic rows\nRun the manual trigger. Change the sample rows to test a duplicate. For scheduled filtering, set terms on the object returned by Combine exports and history."
+      }
+    },
+    {
+      "id": "9d7d2e96-ec4a-493b-ad14-4bf4102ae90e",
+      "name": "Decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        0
+      ],
+      "parameters": {
+        "width": 470,
+        "height": 440,
+        "color": 6,
+        "content": "## Compare with History\nOnly new matching keys can leave this branch. Previews, invalid rows and duplicates are counted. No new matches? Check the summary here. No notification is sent."
+      }
+    },
+    {
+      "id": "530bae3e-86c3-4808-8972-e36d79484456",
+      "name": "Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1740,
+        0
+      ],
+      "parameters": {
+        "width": 780,
+        "height": 450,
+        "color": 3,
+        "content": "## Save first, then post one digest\nChoose a private Slack channel and connect Slack. Invite the app. Activate only after setup. Avoid overlapping runs. If delivery fails after a write, retry the Slack step using the saved summary. Reprocessing the export skips stored keys."
+      }
+    },
+    {
+      "id": "42596fa1-63b4-4225-909b-23a5e92c9c03",
+      "name": "Try the sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        680,
+        650
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ad5c6861-76e8-4a6e-88ca-07722a2e0b20",
+      "name": "Sample export and prior rows",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        970,
+        650
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"name\": \"City walks\",\n      \"rank\": 3,\n      \"heat\": 0\n    },\n    {\n      \"name\": \"City walks\",\n      \"rank\": 4\n    },\n    {\n      \"name\": \"Coffee\",\n      \"rank\": 8\n    },\n    {\n      \"name\": \"Tea\",\n      \"rank\": 33\n    },\n    {\n      \"name\": \"Pinned\",\n      \"rank\": null\n    }\n  ],\n  \"history\": [\n    {\n      \"date\": \"2025-01-01\",\n      \"topic\": \"City walks\",\n      \"rank\": 11,\n      \"key\": \"2025-01-01:city walks\"\n    }\n  ],\n  \"date\": \"2025-01-02\",\n  \"terms\": \"\",\n  \"live\": false\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "9a7d2368-15f4-46a4-91ce-a414f457586b",
+      "name": "Daily check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b28dd247-ec39-4259-9261-13bab915a581",
+      "name": "List monitored datasets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        230,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sources"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "52385e56-8c78-4fe9-b358-b65fa66abb0a",
+      "name": "Validate dataset IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        430,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const sources = $input.all().map(i => i.json).filter(r => r.dataset_id || r.captured_utc);\nif (sources.length !== 1 || !/^[a-zA-Z0-9]{1,64}$/.test(String(sources[0].dataset_id ?? ''))) throw Error('Use one saved ranking dataset.');\nconst stamp = String(sources[0].captured_utc ?? '');\nconst today = new Date().toISOString().slice(0, 10);\nif (stamp !== today) throw Error('Use a fresh export with today’s UTC capture date. Stale data would distort rank changes.');\nreturn [{json:{dataset_id:String(sources[0].dataset_id), captured_utc:stamp}}];"
+      }
+    },
+    {
+      "id": "68551edf-7223-4605-9879-8e6dfa4dd010",
+      "name": "Read saved datasets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        630,
+        240
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset_id }}/items?format=json&limit=1001&desc=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "e8df9844-62b6-42f1-82ca-0a0de905e842",
+      "name": "Load previous observations",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        830,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "History"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "243a3906-eba0-4c74-b2f6-adb346346d5c",
+      "name": "Combine exports and history",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$('Read saved datasets').all().flatMap(({json})=>{\n  if(!Array.isArray(json.body)||json.body.length>1000)throw Error('Expected a JSON array of up to 1000 rows per dataset. Split larger exports first.');\n  return json.body;\n });\n const history=$input.all().map(x=>x.json).filter(x=>x.key);\n return [{json:{rows,history,date:$('Validate dataset IDs').first().json.captured_utc,live:true}}]"
+      }
+    },
+    {
+      "id": "f00ea30d-c96d-4f11-b039-78329f329cc1",
+      "name": "Compare daily ranks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const kind = 'douyin';\nconst { rows, history, date, live, terms = '' } = $input.first().json;\nconst words = terms.toLowerCase().split(',').map(s => s.trim()).filter(Boolean);\nconst matches = t => !words.length || words.some(w => t.toLowerCase().includes(w));\nconst clean = v => typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';\nconst num = v => /^\\d+$/.test(clean(v)) && Number.isSafeInteger(+v) ? +v : null;\nconst safe = v => /^[=+@-]/.test(v) ? \"'\" + v : v;\nconst seen = new Set(history.map(h => h.key)), picked = new Map();\nlet invalid = 0, ignored = 0, duplicates = 0;\nconst prior = new Map();\nfor (const h of history) {\n    const k = clean(h.topic).replace(/^'(?=[=+@-])/, '').toLowerCase();\n    if (k && num(h.rank) && h.date < date && (!prior.has(k) || prior.get(k).date < h.date))\n        prior.set(k, h);\n}\nfor (const r of rows) {\n    if (!r || r.recordType === 'price_preview' || r.mode === 'preview') {\n        ignored++;\n        continue;\n    }\n    let row;\n    {\n        const topic = clean(r.name || r.topic || r.word), rank = num(r.rank);\n        if (!topic || !rank) {\n            invalid++;\n            continue;\n        }\n        if (!matches(topic)) {\n            ignored++;\n            continue;\n        }\n        const k = topic.toLowerCase(), previous = num(prior.get(k)?.rank), climb = previous ? previous - rank : '';\n        row = { key: date + ':' + k, date, topic: safe(topic), rank, previous: previous ?? '', climb, heat: num(r.heat ?? r.hot_value) ?? '', signal: previous ? (climb >= 5 ? 'rising' : 'tracked') : (rank <= 10 ? 'new top 10' : 'baseline') };\n    }\n    if (seen.has(row.key)) {\n        duplicates++;\n        continue;\n    }\n    if (picked.has(row.key)) {\n        duplicates++;\n        if (picked.get(row.key).rank <= row.rank)\n            continue;\n    }\n    picked.set(row.key, row);\n}\nconst output = [...picked.values()];\nconst count = (f) => output.filter(f).length;\nconst escape = s => s.replace(/[<>&*_`~\\r\\n]/g, ' ').slice(0, 90);\nlet detail;\n{\n    output.sort((a, b) => a.rank - b.rank);\n    detail = 'Douyin | Rising ' + count(r => r.signal === 'rising') + ' · New top 10 ' + count(r => r.signal === 'new top 10') + ' · ' + output.filter(r => ['rising', 'new top 10'].includes(r.signal)).slice(0, 3).map(r => '#' + r.rank + ' ' + escape(r.topic)).join(', ');\n}\nreturn [{ json: { live, output, duplicates, invalid, ignored, summary: date + ' UTC | ' + output.length + ' new rows · ' + detail + ' · Invalid ' + invalid + ' · Filtered ' + ignored + ' · Already seen ' + duplicates } }];\n"
+      }
+    },
+    {
+      "id": "c9af5f71-b32b-4c01-b9fc-96f8360f1e56",
+      "name": "Scheduled with new rows",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65a8b4e1-23a1-49ff-8237-ae2c7bd8e36d",
+              "leftValue": "={{ $json.live === true && $json.output.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1ddc7fd7-f189-4f49-9911-d2b7f02b087c",
+      "name": "One item per new key",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        220
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output",
+        "options": {}
+      }
+    },
+    {
+      "id": "2e660000-25f5-47bb-b6c4-671f15b182e0",
+      "name": "Save by stable key",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2020,
+        220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "History"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rank",
+              "displayName": "rank",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "previous",
+              "displayName": "previous",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "climb",
+              "displayName": "climb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "heat",
+              "displayName": "heat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "signal",
+              "displayName": "signal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      }
+    },
+    {
+      "id": "9bcdd2da-304e-4243-b171-cf24fd548fdb",
+      "name": "Post one private digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2280,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "={{ $('Compare daily ranks').first().json.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Try the sample": {
+      "main": [
+        [
+          {
+            "node": "Sample export and prior rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample export and prior rows": {
+      "main": [
+        [
+          {
+            "node": "Compare daily ranks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily check": {
+      "main": [
+        [
+          {
+            "node": "List monitored datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List monitored datasets": {
+      "main": [
+        [
+          {
+            "node": "Validate dataset IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate dataset IDs": {
+      "main": [
+        [
+          {
+            "node": "Read saved datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved datasets": {
+      "main": [
+        [
+          {
+            "node": "Load previous observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load previous observations": {
+      "main": [
+        [
+          {
+            "node": "Combine exports and history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine exports and history": {
+      "main": [
+        [
+          {
+            "node": "Compare daily ranks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare daily ranks": {
+      "main": [
+        [
+          {
+            "node": "Scheduled with new rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scheduled with new rows": {
+      "main": [
+        [
+          {
+            "node": "One item per new key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per new key": {
+      "main": [
+        [
+          {
+            "node": "Save by stable key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save by stable key": {
+      "main": [
+        [
+          {
+            "node": "Post one private digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "pinData": {}
+}

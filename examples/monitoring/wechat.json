@@ -1,0 +1,555 @@
+{
+  "name": "Track new WeChat articles from Apify in Google Sheets and Slack",
+  "nodes": [
+    {
+      "id": "c91e5653-ad3d-4726-b029-8492c466d2d2",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -530,
+        0
+      ],
+      "parameters": {
+        "width": 490,
+        "height": 560,
+        "color": 7,
+        "content": "## Track new WeChat articles from Apify in Google Sheets and Slack\nMonitor multiple publishers without counting syndicated headlines as the same article.\n\n### 1. Try it offline\nRun the manual trigger. Inspect **Compare article IDs** for sample rows and a digest. The guard blocks all writes and messages.\n\n### 2. Prepare two Google Sheets tabs\nIn **Sources**, add a dataset_id header and one saved Apify dataset ID per row. Refresh these IDs when exports change. Use a dedicated **History** tab with these headers in row 1, one per cell:\n\n`key,date,publisher,title,reads,likes`\n\nSelect your spreadsheet and Google Sheets credentials in all three Sheets nodes. Keep IDs and dates as plain text. Use a separate spreadsheet per workflow."
+      }
+    },
+    {
+      "id": "7e8a7651-a9c2-4978-8252-84a3eca2df87",
+      "name": "Read exports",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        0
+      ],
+      "parameters": {
+        "width": 1250,
+        "height": 430,
+        "color": 5,
+        "content": "## Daily at 09:00 UTC • saved datasets only\nUse a private Apify Header Auth credential named Authorization with value Bearer followed by a space and your token. No Actor runs here. Read up to 10 datasets, each capped at 1,000 rows. Larger exports stop before writes. Check Apify storage and transfer costs before enabling.\n\nOptional terms filter the title. Use id or article_id and title. Without an ID, a public mp.weixin.qq.com article link is required. Reads and likes stay blank if missing. The top article is ranked by reported reads among new matches only."
+      }
+    },
+    {
+      "id": "081b0002-e40b-436d-abe9-b2930163df73",
+      "name": "Practice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        480
+      ],
+      "parameters": {
+        "width": 610,
+        "height": 330,
+        "color": 4,
+        "content": "## Test with synthetic rows\nRun the manual trigger. Change the sample rows to test a duplicate. For scheduled filtering, set terms on the object returned by Combine exports and history."
+      }
+    },
+    {
+      "id": "d61e2bab-986d-4cdc-9a05-bc1a2e1c9625",
+      "name": "Decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        0
+      ],
+      "parameters": {
+        "width": 470,
+        "height": 440,
+        "color": 6,
+        "content": "## Compare with History\nOnly new matching keys can leave this branch. Previews, invalid rows and duplicates are counted. No new matches? Check the summary here. No notification is sent."
+      }
+    },
+    {
+      "id": "0d6c64cc-6c5f-4b27-93b3-2c5c7195b132",
+      "name": "Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1740,
+        0
+      ],
+      "parameters": {
+        "width": 780,
+        "height": 450,
+        "color": 3,
+        "content": "## Save first, then post one digest\nChoose a private Slack channel and connect Slack. Invite the app. Activate only after setup. Avoid overlapping runs. If delivery fails after a write, retry the Slack step using the saved summary. Reprocessing the export skips stored keys."
+      }
+    },
+    {
+      "id": "b42e0ce6-2218-46f2-9788-5b19130a7a50",
+      "name": "Try the sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        680,
+        650
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4070f3ba-b075-4b3b-8c34-cf585839dd5d",
+      "name": "Sample export and prior rows",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        970,
+        650
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"rows\": [\n    {\n      \"recordType\": \"price_preview\"\n    },\n    {\n      \"id\": \"a\",\n      \"title\": \"Coffee festival\",\n      \"publisher\": \"East\",\n      \"read_count\": 300,\n      \"like_count\": 0\n    },\n    {\n      \"id\": \"a\",\n      \"title\": \"Coffee festival\"\n    },\n    {\n      \"id\": \"b\",\n      \"title\": \"Coffee festival\",\n      \"publisher\": \"West\",\n      \"likes\": 4\n    },\n    {\n      \"id\": \"c\",\n      \"title\": \"Tea report\"\n    },\n    {\n      \"id\": \"old\",\n      \"title\": \"Coffee review\"\n    }\n  ],\n  \"history\": [\n    {\n      \"key\": \"article:old\"\n    }\n  ],\n  \"date\": \"2025-01-02\",\n  \"terms\": \"coffee\",\n  \"live\": false\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d72dea39-1156-4697-ae58-83dce345af0e",
+      "name": "Daily check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "391afb5c-8055-4690-81fc-289cbceafa0c",
+      "name": "List monitored datasets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        230,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sources"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c32fbc31-7cfb-4c72-9d59-3a25c73a7a96",
+      "name": "Validate dataset IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        430,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const ids=[...new Set($input.all().map(i=>String(i.json.dataset_id??'').trim()).filter(Boolean))];\n if(!ids.length||ids.length>10||ids.some(s=>!/^[a-zA-Z0-9]{1,64}$/.test(s)))throw Error('Enter 1–10 saved Apify dataset IDs in Sources. Use IDs only.');\n return ids.map(dataset_id=>({json:{dataset_id}}))"
+      }
+    },
+    {
+      "id": "5b7b3b42-1033-4732-b9e5-e548d79cd78c",
+      "name": "Read saved datasets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        630,
+        240
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.dataset_id }}/items?format=json&limit=1001&desc=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "d3cfa710-4f58-4c2c-b1c8-7933b7f27a43",
+      "name": "Load previous observations",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        830,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "History"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "c77b8552-2e77-4d0b-b606-dd1243de195f",
+      "name": "Combine exports and history",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$('Read saved datasets').all().flatMap(({json})=>{\n  if(!Array.isArray(json.body)||json.body.length>1000)throw Error('Expected a JSON array of up to 1000 rows per dataset. Split larger exports first.');\n  return json.body;\n });\n const history=$input.all().map(x=>x.json).filter(x=>x.key);\n return [{json:{rows,history,date:new Date().toISOString().slice(0,10),live:true}}]"
+      }
+    },
+    {
+      "id": "2e33d5f0-9b4d-4ba1-8345-d71809c57f88",
+      "name": "Compare article IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const kind = 'wechat';\nconst { rows, history, date, live, terms = '' } = $input.first().json;\nconst words = terms.toLowerCase().split(',').map(s => s.trim()).filter(Boolean);\nconst matches = t => !words.length || words.some(w => t.toLowerCase().includes(w));\nconst clean = v => typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';\nconst num = v => /^\\d+$/.test(clean(v)) && Number.isSafeInteger(+v) ? +v : null;\nconst safe = v => /^[=+@-]/.test(v) ? \"'\" + v : v;\nconst seen = new Set(history.map(h => h.key)), picked = new Map();\nlet invalid = 0, ignored = 0, duplicates = 0;\n\n\nfor (const r of rows) {\n    if (!r || r.recordType === 'price_preview' || r.mode === 'preview') {\n        ignored++;\n        continue;\n    }\n    let row;\n    {\n        const title = clean(r.title), url = clean(r.url || r.link).split('#')[0];\n        let identity = clean(r.article_id ?? r.id);\n        if (!identity && /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/s\\/[\\w-]+(?:\\?|$)/.test(url))\n            identity = url.split('?')[0];\n        if (!identity && /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/s\\?/.test(url)) {\n            const parts = ['__biz', 'mid', 'idx'].map(k => url.match(new RegExp('[?&]' + k + '=([^&]+)'))?.[1]);\n            if (parts.every(Boolean))\n                identity = parts.join(':');\n        }\n        if (!title || !identity) {\n            invalid++;\n            continue;\n        }\n        if (!matches(title)) {\n            ignored++;\n            continue;\n        }\n        row = { key: 'article:' + identity, date, publisher: safe(clean(r.publisher || r.nickname || r.account_name)), title: safe(title), reads: num(r.read_count ?? r.reads ?? r.read_num) ?? '', likes: num(r.like_count ?? r.likes ?? r.like_num) ?? '' };\n    }\n    if (seen.has(row.key)) {\n        duplicates++;\n        continue;\n    }\n    if (picked.has(row.key)) {\n        duplicates++;\n        \n            continue;\n    }\n    picked.set(row.key, row);\n}\nconst output = [...picked.values()];\nconst count = (f) => output.filter(f).length;\nconst escape = s => s.replace(/[<>&*_`~\\r\\n]/g, ' ').slice(0, 90);\nlet detail;\n{\n    const totals = k => output.reduce((n, r) => n + Number(r[k]), 0) + ' (' + count(r => r[k] !== '') + '/' + output.length + ' reported)';\n    const top = output.filter(r => r.reads !== '').sort((a, b) => b.reads - a.reads)[0];\n    detail = 'WeChat | Reads ' + totals('reads') + ' · Likes ' + totals('likes') + (top ? ' · Most read: ' + escape(top.title) : '');\n}\nreturn [{ json: { live, output, duplicates, invalid, ignored, summary: date + ' UTC | ' + output.length + ' new rows · ' + detail + ' · Invalid ' + invalid + ' · Filtered ' + ignored + ' · Already seen ' + duplicates } }];\n"
+      }
+    },
+    {
+      "id": "4b8b08e3-bb24-4d98-b162-5d2fcf676ec8",
+      "name": "Scheduled with new rows",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b24eaaba-10e4-4f1c-874a-81fcc061cdf1",
+              "leftValue": "={{ $json.live === true && $json.output.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2a898b97-d957-4859-8840-ab3c4bc2049e",
+      "name": "One item per new key",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        220
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output",
+        "options": {}
+      }
+    },
+    {
+      "id": "28e1949e-816d-40d6-b32c-9a52e5a5a9f8",
+      "name": "Save by stable key",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2020,
+        220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "History"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reads",
+              "displayName": "reads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "likes",
+              "displayName": "likes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      }
+    },
+    {
+      "id": "b6290a19-3d64-483f-b47c-ca2f7982c1ed",
+      "name": "Post one private digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2280,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "={{ $('Compare article IDs').first().json.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Try the sample": {
+      "main": [
+        [
+          {
+            "node": "Sample export and prior rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample export and prior rows": {
+      "main": [
+        [
+          {
+            "node": "Compare article IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily check": {
+      "main": [
+        [
+          {
+            "node": "List monitored datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List monitored datasets": {
+      "main": [
+        [
+          {
+            "node": "Validate dataset IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate dataset IDs": {
+      "main": [
+        [
+          {
+            "node": "Read saved datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved datasets": {
+      "main": [
+        [
+          {
+            "node": "Load previous observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load previous observations": {
+      "main": [
+        [
+          {
+            "node": "Combine exports and history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine exports and history": {
+      "main": [
+        [
+          {
+            "node": "Compare article IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare article IDs": {
+      "main": [
+        [
+          {
+            "node": "Scheduled with new rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scheduled with new rows": {
+      "main": [
+        [
+          {
+            "node": "One item per new key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per new key": {
+      "main": [
+        [
+          {
+            "node": "Save by stable key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save by stable key": {
+      "main": [
+        [
+          {
+            "node": "Post one private digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "pinData": {}
+}

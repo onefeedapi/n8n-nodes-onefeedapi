@@ -1,5 +1,9 @@
 # OneFeedAPI for n8n
 
+[Find the node on n8n](https://n8n.io/integrations/onefeedapi/) · [Import three monitoring workflows](examples/monitoring/README.md)
+
+Already have a saved dataset? Compare WeChat articles by ID, flag RedNote purchase questions or measure Douyin rank changes. The manual examples use fictional rows and stop before writing to Google Sheets or sending Slack messages. Scheduled use requires separate credentials.
+
 Check the parameters and price of a social data request before you spend anything. The OneFeedAPI community node can then fetch one page of public data with a spending limit you set.
 
 ## Install
