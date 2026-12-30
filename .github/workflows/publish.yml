@@ -28,6 +28,7 @@ jobs:
       - run: npm test
       - name: Check the packaged README
         run: |
+          node npm-readme.cjs
           npm pack --ignore-scripts --json > "$RUNNER_TEMP/pack.json"
           node verify-pack.cjs "$RUNNER_TEMP/pack.json"
       - run: npm publish "./n8n-nodes-onefeedapi-$(node -p 'require("./package.json").version').tgz" --access public --ignore-scripts --provenance

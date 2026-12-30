@@ -20,7 +20,7 @@ You can also import the [pricing example](https://github.com/onefeedapi/n8n-node
 
 ## Fetch one live page
 
-Create an API key in the [OneFeedAPI console](https://onefeedapi.com/en/console/) and save it in an n8n credential. Keep it out of workflow JSON and input data.
+Create an API key in the [OneFeedAPI console](https://onefeedapi.com/en/console/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi) and save it in an n8n credential. Keep it out of workflow JSON and input data.
 
 1. Select **Fetch Page** and choose your credential. For the Douyin trends example, enter `{}` in **Parameters**.
 2. Set **Maximum Price (USD)** to the most you agree to pay for one page. Use the quote from **Describe** to decide.
@@ -33,7 +33,7 @@ For a list response, inspect `data.items` and `meta.billing`. If the connection 
 
 [Download the example workflows](https://github.com/onefeedapi/n8n-nodes-onefeedapi/releases/tag/apify-exports-v1) and import one from a file. The RedNote example removes a quote and a duplicate from five sample rows. Three comments remain, including two buying questions. Running the bundled sample needs no credentials.
 
-[Pricing](https://onefeedapi.com/pricing/) · [Additional examples](https://github.com/onefeedapi/n8n-nodes-onefeedapi/tree/main/examples) · [Chinese guide](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/docs/README.zh-CN.md)
+[Pricing](https://onefeedapi.com/pricing/?utm_source=github&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi) · [Additional examples](https://github.com/onefeedapi/n8n-nodes-onefeedapi/tree/main/examples) · [Chinese guide](https://github.com/onefeedapi/n8n-nodes-onefeedapi/blob/main/docs/README.zh-CN.md)
 
 ## License
 

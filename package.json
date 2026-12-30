@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-onefeedapi",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "description": "Inspect social data prices and retrieve one approved public page in n8n",
   "author": {
@@ -11,7 +11,7 @@
     "type": "git",
     "url": "git+https://github.com/onefeedapi/n8n-nodes-onefeedapi.git"
   },
-  "homepage": "https://onefeedapi.com/",
+  "homepage": "https://onefeedapi.com/?utm_source=npm&utm_medium=referral&utm_campaign=n8n-nodes-onefeedapi",
   "keywords": [
     "n8n-community-node-package",
     "onefeedapi",
